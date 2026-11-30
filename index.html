@@ -1,31 +1,206 @@
 <!DOCTYPE html>
-<html lang="tr" class="dark">
+<html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aykut Oto Çekici | Yönetim Paneli</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b5ed7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aykut Oto Çekici">
+<title>Aykut Oto Çekici | Mobil & Yönetim Uygulaması</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Dinamik PWA Manifest (Ana Ekrana Ekleme İçin)
+const manifestData = {
+  name: "Aykut Oto Çekici",
+  short_name: "Aykut Çekici",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#f3f5f8",
+  theme_color: "#0b5ed7",
+  icons: [{
+    src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b5ed7'/%3E%3Ctext x='50' y='63' font-family='Arial' font-weight='900' font-size='42' fill='white' text-anchor='middle'%3EAO%3C/text%3E%3C/svg%3E",
+    sizes: "512x512",
+    type: "image/svg+xml"
+  }]
+};
+const manifestBlob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+const manifestURL = URL.createObjectURL(manifestBlob);
+document.write('<link rel="manifest" href="' + manifestURL + '">');
+</script>
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{
- font-family:Inter,Arial,sans-serif;
- background-color:#070b14;
- background-image:
-  linear-gradient(rgba(7,11,20,.76),rgba(7,11,20,.84)),
-  url("https://i.ibb.co/tprpWC5y/pexels-krislucas90-3264504.jpg");
- background-position:center center;
- background-size:cover;
- background-attachment:fixed;
- background-repeat:no-repeat;
- color:#f8fafc;
+  font-family:'Inter',Arial,sans-serif;
+  background-color:#f2f4f8;
+  color:#1e293b;
+  margin:0;
+  padding-bottom:84px;
 }
-.glass{background:rgba(13,20,36,.80);border:1px solid rgba(148,163,184,.20);backdrop-filter:blur(12px)}
+body.admin-mode{
+  background-color:#070b14;
+  background-image:
+    linear-gradient(rgba(7,11,20,.82),rgba(7,11,20,.88)),
+    url("https://i.ibb.co/tprpWC5y/pexels-krislucas90-3264504.jpg");
+  background-position:center center;
+  background-size:cover;
+  background-attachment:fixed;
+  color:#f8fafc;
+  padding-bottom:24px;
+}
+
+/* Mobil Uygulama (Açık Tema - Görseldeki Tasarım) */
+.app-card{
+  background:#ffffff;
+  border:1px solid #e2e8f0;
+  border-radius:16px;
+  box-shadow:0 1px 3px rgba(15,23,42,0.04);
+}
+.app-subcard{
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  border-radius:14px;
+}
+.app-field{
+  width:100%;
+  background:#f8fafc;
+  border:1px solid #cbd5e1;
+  border-radius:12px;
+  padding:12px 14px;
+  color:#0f172a;
+  font-size:14px;
+  outline:none;
+  transition:border-color .15s, background .15s;
+}
+.app-field:focus{
+  background:#ffffff;
+  border-color:#0b5ed7;
+  box-shadow:0 0 0 3px rgba(11,94,215,0.1);
+}
+.app-label{
+  display:block;
+  font-size:13px;
+  color:#334155;
+  margin-bottom:6px;
+  font-weight:600;
+}
+.plate-badge{
+  background:#e8f0fe;
+  color:#1d4ed8;
+  font-weight:700;
+  font-size:13px;
+  padding:7px 12px;
+  border-radius:10px;
+  letter-spacing:0.3px;
+  display:inline-block;
+  border:1px solid #dbeafe;
+}
+.btn-primary-blue{
+  background:#0b5ed7;
+  color:#ffffff;
+  font-weight:600;
+  border-radius:12px;
+  padding:11px 16px;
+  font-size:14px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  transition:background .15s;
+}
+.btn-primary-blue:active{background:#094db1}
+.btn-outline-light{
+  background:#ffffff;
+  color:#334155;
+  border:1px solid #cbd5e1;
+  font-weight:600;
+  border-radius:12px;
+  padding:11px 16px;
+  font-size:14px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+.btn-outline-light:active{background:#f1f5f9}
+.btn-mini{
+  background:#ffffff;
+  color:#334155;
+  border:1px solid #cbd5e1;
+  font-weight:600;
+  border-radius:10px;
+  padding:6px 12px;
+  font-size:12px;
+}
+.btn-mini:active{background:#f1f5f9}
+.btn-dark-save{
+  background:#1e293b;
+  color:#ffffff;
+  font-weight:600;
+  border-radius:10px;
+  padding:10px 20px;
+  font-size:14px;
+}
+
+/* Alt Sabit Navigasyon Barı */
+.bottom-nav{
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  background:#ffffff;
+  border-top:1px solid #e2e8f0;
+  height:70px;
+  z-index:50;
+  display:flex;
+  align-items:center;
+  justify-content:space-around;
+  padding-bottom:env(safe-area-inset-bottom);
+  box-shadow:0 -2px 10px rgba(15,23,42,0.04);
+}
+.nav-item{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  color:#64748b;
+  font-size:11px;
+  font-weight:500;
+  gap:3px;
+  flex:1;
+  height:100%;
+  cursor:pointer;
+}
+.nav-item.active{
+  color:#0b5ed7;
+  font-weight:700;
+}
+.nav-fab{
+  width:50px;
+  height:50px;
+  border-radius:50%;
+  background:#0b5ed7;
+  color:#ffffff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:26px;
+  font-weight:400;
+  box-shadow:0 4px 12px rgba(11,94,215,0.35);
+  margin-top:-12px;
+  cursor:pointer;
+  transition:transform .15s;
+}
+.nav-fab:active{transform:scale(0.94)}
+
+/* Yönetici Paneli Stilleri (Korunan Koyu Tema) */
+.glass{background:rgba(13,20,36,.85);border:1px solid rgba(148,163,184,.20);backdrop-filter:blur(12px)}
 .field{width:100%;background:#080e1b;border:1px solid #334155;border-radius:12px;padding:11px 13px;color:white;font-size:13px;outline:none}
 .field:focus{border-color:#06b6d4}
-label{display:block;font-size:12px;color:#cbd5e1;margin-bottom:6px;font-weight:600}
+.admin-label{display:block;font-size:12px;color:#cbd5e1;margin-bottom:6px;font-weight:600}
 .btn{border-radius:11px;padding:10px 14px;font-size:12px;font-weight:800;cursor:pointer}
 .btn-cyan{background:#06b6d4;color:#07111c}
 .btn-green{background:#10b981;color:#06150f}
@@ -35,222 +210,576 @@ label{display:block;font-size:12px;color:#cbd5e1;margin-bottom:6px;font-weight:6
 .card{background:rgba(8,14,27,.88);border:1px solid #263449;border-radius:16px;padding:15px}
 .hidden{display:none!important}
 button:disabled{opacity:.5;cursor:not-allowed}
-#vehicleMap{height:430px;width:100%;border-radius:16px;z-index:1;background:#111827}
+#vehicleMap{height:400px;width:100%;border-radius:16px;z-index:1;background:#111827}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0f172a;color:#f8fafc}
-.leaflet-container{font-family:Inter,Arial,sans-serif}
 </style>
 </head>
 <body class="min-h-screen">
 
-<header class="sticky top-0 z-40 glass">
- <div class="max-w-6xl mx-auto p-3 flex flex-wrap items-center justify-between gap-3">
-  <div class="flex items-center gap-3">
-   <div class="w-11 h-11 rounded-xl bg-amber-500 text-black font-black flex items-center justify-center">AO</div>
-   <div><h1 class="font-extrabold">AYKUT OTO ÇEKİCİ</h1><p class="text-[10px] text-slate-400">Şoför & Yönetici Yönetim Sistemi</p></div>
-  </div>
-  <div class="flex flex-wrap items-center gap-2">
-   <span id="cloudStatus" class="text-[10px] px-3 py-2 rounded-full bg-slate-800 text-slate-300">Bulut kontrol ediliyor</span>
-   <button id="driverModeBtn" class="btn btn-cyan">Şoför Paneli</button>
-   <button id="adminModeBtn" class="btn btn-dark">Yönetici Paneli</button>
-  </div>
- </div>
-</header>
+<!-- TOAST BİLDİRİM -->
+<div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-sm bg-slate-900 text-white border border-slate-700 rounded-2xl p-4 text-sm shadow-2xl whitespace-pre-line"></div>
 
-<div id="toast" class="hidden fixed bottom-5 right-5 z-[100] max-w-sm bg-slate-900 border border-amber-500 rounded-xl p-4 text-sm shadow-2xl whitespace-pre-line"></div>
+<!-- ========================================================= -->
+<!-- 1. ŞOFÖR MOBİL UYGULAMA PANELİ (RESİMLERDEKİ TASARIM)     -->
+<!-- ========================================================= -->
+<section id="driverSection" class="max-w-lg mx-auto min-h-screen flex flex-col">
 
-<main class="max-w-6xl mx-auto p-4 space-y-5">
+  <!-- ÜST LOGO BAR -->
+  <header class="bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-30 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-[#0b5ed7] text-white font-black flex items-center justify-center text-sm shadow-sm">AO</div>
+      <div>
+        <div class="font-extrabold text-slate-900 tracking-tight leading-none text-base">AYKUT</div>
+        <div class="text-[10px] font-bold text-[#0b5ed7] tracking-widest mt-0.5">OTO ÇEKİCİ & KURTARMA</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="cloudStatus" class="text-[10px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">Bağlı</span>
+      <button id="switchToAdminTop" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200">Yönetici</button>
+    </div>
+  </header>
 
-<section id="driverSection" class="space-y-5">
- <div id="driverAuth" class="glass rounded-3xl p-5 max-w-2xl mx-auto space-y-5">
-  <div><p class="text-xs text-cyan-400 font-bold">ŞOFÖR PORTALI</p><h2 class="text-xl font-extrabold mt-1">Şoför Girişi / Üyelik</h2></div>
-  <div class="flex gap-2">
-   <button id="loginTab" class="btn btn-cyan">Giriş Yap</button>
-   <button id="registerTab" class="btn btn-dark">Üye Ol</button>
+  <!-- GİRİŞ / ÜYELİK EKRANI (OTURUM KAPALIYKEN) -->
+  <div id="driverAuth" class="p-4 flex-1 flex flex-col justify-center">
+    <div class="app-card p-6 space-y-5">
+      <div>
+        <span class="text-xs font-bold text-[#0b5ed7] uppercase tracking-wider">Sürücü Portalı</span>
+        <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Hoş Geldiniz</h2>
+        <p class="text-xs text-slate-500 mt-1">Devam etmek için sürücü hesabınızla giriş yapın.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+        <button id="loginTab" type="button" class="py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">Giriş Yap</button>
+        <button id="registerTab" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-500">Üye Ol</button>
+      </div>
+
+      <form id="driverLoginForm" class="space-y-4">
+        <div>
+          <label class="app-label">Gmail Adresi</label>
+          <input id="loginEmail" class="app-field" type="email" required placeholder="ornek@gmail.com">
+        </div>
+        <div>
+          <label class="app-label">Şifre</label>
+          <input id="loginPassword" class="app-field" type="password" required autocomplete="current-password" placeholder="••••••">
+        </div>
+        <button class="btn-primary-blue w-full py-3" type="submit">Giriş Yap</button>
+      </form>
+
+      <form id="driverRegisterForm" class="hidden space-y-3">
+        <div>
+          <label class="app-label">Ad Soyad</label>
+          <input id="regName" class="app-field" required placeholder="Örn: Zeki Şahin">
+        </div>
+        <div>
+          <label class="app-label">Çekici Plakası</label>
+          <input id="regPlate" class="app-field" required placeholder="Örn: 34 PDP 560">
+        </div>
+        <div>
+          <label class="app-label">Gmail Adresi</label>
+          <input id="regEmail" class="app-field" type="email" required placeholder="ornek@gmail.com">
+        </div>
+        <div>
+          <label class="app-label">Şifre</label>
+          <input id="regPassword" class="app-field" type="password" minlength="4" required placeholder="En az 4 karakter">
+        </div>
+        <button class="btn-primary-blue w-full py-3" type="submit">Üyelik Başvurusu Gönder</button>
+      </form>
+    </div>
   </div>
-  <form id="driverLoginForm" class="space-y-3">
-   <div><label>Gmail adresi</label><input id="loginEmail" class="field" type="email" required placeholder="ornek@gmail.com"></div>
-   <div><label>Şifre</label><input id="loginPassword" class="field" type="password" required autocomplete="current-password"></div>
-   <button class="btn btn-cyan w-full" type="submit">Giriş Yap</button>
-  </form>
-  <form id="driverRegisterForm" class="hidden space-y-3">
-   <div><label>Ad Soyad</label><input id="regName" class="field" required></div>
-   <div><label>Çekici Plakası</label><input id="regPlate" class="field" required></div>
-   <div><label>Gmail adresi</label><input id="regEmail" class="field" type="email" required placeholder="ornek@gmail.com"></div>
-   <div><label>Şifre</label><input id="regPassword" class="field" type="password" minlength="4" required autocomplete="new-password"></div>
-   <button class="btn btn-green w-full" type="submit">Üyelik Başvurusu Gönder</button>
-  </form>
- </div>
 
- <div id="driverWorkspace" class="hidden space-y-5">
-  <div class="glass rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
-   <div><p class="text-xs text-emerald-400 font-bold">ŞOFÖR OTURUMU AÇIK</p><h2 id="driverWelcome" class="font-extrabold text-lg"></h2><p id="gpsStatus" class="text-xs text-slate-400 mt-1">Konum takibi henüz başlatılmadı.</p></div>
-   <button id="driverLogout" class="btn btn-red">Çıkış Yap</button>
-  </div>
+  <!-- ŞOFÖR ÇALIŞMA ALANI (OTURUM AÇIKKEN - GÖRSEL 1, 2, 3, 4) -->
+  <div id="driverWorkspace" class="hidden flex-1">
 
-  <div class="glass rounded-3xl p-5 space-y-4">
-   <div><p class="text-xs text-amber-400 font-bold">İŞ GÖREVLENDİRMELERİ</p><h3 class="text-lg font-extrabold">Bana Gönderilen İşler</h3></div>
-   <div id="driverJobs" class="space-y-3"></div>
-  </div>
+    <!-- SEKME 1: ANASAYFA (GÖRSEL 1) -->
+    <div id="tabHome" class="p-4 space-y-5">
+      <!-- Karşılama ve Hızlı Butonlar -->
+      <div class="pt-1">
+        <h1 id="driverWelcome" class="text-2xl font-extrabold text-slate-900 tracking-tight">Merhaba, SÜRÜCÜ</h1>
+        <p class="text-sm text-slate-500 mt-1">Araçlarınıza iş ve gider ekleyebilirsiniz.</p>
+        <div class="flex items-center gap-3 mt-4">
+          <button type="button" onclick="openNewJobForm()" class="btn-primary-blue">
+            <span class="text-lg leading-none">+</span> İş Ekle
+          </button>
+          <button type="button" onclick="openNewExpenseForm()" class="btn-outline-light">
+            Gider Ekle
+          </button>
+        </div>
+        <p id="gpsStatus" class="text-[11px] text-emerald-600 font-medium mt-2.5">● Konum takibi hazırlanıyor...</p>
+      </div>
 
-  <div class="glass rounded-3xl p-5 space-y-4">
-   <div><p class="text-xs text-cyan-400 font-bold">SEFER BİLDİRİMİ</p><h3 class="text-lg font-extrabold">Yeni Sefer Bilgisi Gönder</h3></div>
-   <form id="tripForm" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-    <div><label>Araç Markası</label><select id="tripBrand" class="field" required><option value="">Marka seçin</option></select></div>
-    <div><label>Araç Modeli</label><select id="tripModel" class="field" required><option value="">Önce marka seçin</option></select></div>
-    <div><label>Model Yılı</label><select id="tripYear" class="field" required><option value="">Yıl seçin</option></select></div>
-    <div><label>Çekilen Araç Plakası</label><input id="tripPlate" class="field" placeholder="34 ABC 123"></div>
-    <div><label>Nereden Alındı?</label><input id="tripPickup" class="field" required></div>
-    <div><label>Nereye Götürüldü?</label><input id="tripDropoff" class="field" required></div>
-    <div><label>Alınan Ücret (₺)</label><input id="tripFee" class="field" type="number" min="0" required></div>
-    <div><label>Sefer Fotoğrafları (En fazla 8)</label><input id="tripPhotos" class="field" type="file" accept="image/*" multiple><p class="text-[10px] text-slate-400 mt-1">Birden fazla fotoğraf seçebilirsiniz.</p></div>
-    <div id="photoPreviews" class="md:col-span-2 grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
-    <div class="md:col-span-2"><button class="btn btn-green w-full" type="submit">Seferi Yöneticiye Gönder</button></div>
-   </form>
-  </div>
+      <!-- Yöneticiden Gelen Aktif Görevler (Varsa Üstte Dikkat Çeker) -->
+      <div id="assignedJobsWrapper" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-amber-700 flex items-center gap-1.5">🔔 Bana Gönderilen İşler</h2>
+        </div>
+        <div id="driverJobs" class="space-y-2.5"></div>
+      </div>
 
-  <div class="glass rounded-3xl p-5 space-y-3">
-   <h3 class="font-extrabold">Gönderdiğim Seferler</h3>
-   <div id="myTrips" class="space-y-3"></div>
+      <!-- ARAÇLARIM KARTI (GÖRSEL 1 BİREBİR) -->
+      <div class="app-card p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-800">Araçlarım</h2>
+          <span id="currentMonthLabel" class="text-[11px] font-medium text-slate-400">Bu ay özeti</span>
+        </div>
+        <div id="myVehiclesList" class="space-y-3">
+          <!-- Dinamik Araç Kartları Buraya Gelecek -->
+        </div>
+      </div>
+
+      <!-- SON İŞLERİM KARTI (GÖRSEL 1 ALT KISIM) -->
+      <div class="app-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-800">Son İşlerim</h2>
+          <span id="myTripsCount" class="text-xs font-semibold text-slate-400">0 kayıt</span>
+        </div>
+        <div id="myTrips" class="space-y-2.5"></div>
+      </div>
+    </div>
+
+    <!-- SEKME 2: YENİ İŞ EKLE (GÖRSEL 4 BİREBİR + MEVCUT SEFER ALANLARI) -->
+    <div id="tabNewJob" class="hidden p-4 space-y-4">
+      <button type="button" onclick="switchDriverTab('tabHome')" class="inline-flex items-center gap-1 text-sm font-semibold text-[#0b5ed7]">
+        <span>‹</span> Portal
+      </button>
+      <h1 class="text-2xl font-extrabold text-slate-900">Yeni İş Ekle</h1>
+
+      <form id="tripForm" class="app-card p-4 space-y-4">
+        <div class="border-b border-slate-100 pb-2">
+          <h3 class="text-sm font-bold text-slate-700">İş bilgileri</h3>
+        </div>
+
+        <div>
+          <label class="app-label">Araç <span class="text-rose-500">*</span></label>
+          <select id="tripTruckSelect" class="app-field" required>
+            <option value="">Araç seçin</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="app-label">Tarih <span class="text-rose-500">*</span></label>
+          <input id="tripDateInput" class="app-field" type="date" required>
+        </div>
+
+        <div>
+          <label class="app-label">İş türü <span class="text-rose-500">*</span></label>
+          <input id="tripJobType" class="app-field" list="jobTypeSuggestions" required placeholder="Vinç, çekici, nakliye..." value="Oto Çekici / Yol Yardım">
+          <datalist id="jobTypeSuggestions">
+            <option value="Oto Çekici / Kurtarma">
+            <option value="Ahtapot Çekici">
+            <option value="Kayar Kasa Nakliye">
+            <option value="Yol Yardım / Akü Takviye">
+            <option value="Vinç Hizmeti">
+          </datalist>
+        </div>
+
+        <div>
+          <label class="app-label">Cari</label>
+          <input id="tripClient" class="app-field" placeholder="Cari seçin veya firma adı yazın">
+          <p class="text-[11px] text-slate-500 mt-1">Seçmezseniz iş yönetici onayına gider.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="app-label">Birim</label>
+            <select id="tripUnit" class="app-field">
+              <option value="Sefer">Sefer</option>
+              <option value="Saat">Saat</option>
+              <option value="Km">Km</option>
+              <option value="Gün">Gün</option>
+            </select>
+          </div>
+          <div>
+            <label class="app-label">Alınan Ücret (₺) <span class="text-rose-500">*</span></label>
+            <input id="tripFee" class="app-field" type="number" min="0" step="0.01" required placeholder="0,00">
+          </div>
+        </div>
+
+        <!-- Mevcut Sistemdeki Çekilen Araç ve Güzergah Detayları -->
+        <div class="pt-2 border-t border-slate-100 space-y-3">
+          <p class="text-xs font-bold text-slate-400 uppercase">Çekilen Araç & Güzergah</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="app-label">Araç Markası <span class="text-rose-500">*</span></label>
+              <select id="tripBrand" class="app-field" required><option value="">Marka seçin</option></select>
+            </div>
+            <div>
+              <label class="app-label">Araç Modeli <span class="text-rose-500">*</span></label>
+              <select id="tripModel" class="app-field" required><option value="">Önce marka</option></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="app-label">Model Yılı <span class="text-rose-500">*</span></label>
+              <select id="tripYear" class="app-field" required><option value="">Yıl seçin</option></select>
+            </div>
+            <div>
+              <label class="app-label">Çekilen Plaka</label>
+              <input id="tripPlate" class="app-field" placeholder="34 ABC 123">
+            </div>
+          </div>
+
+          <div>
+            <label class="app-label">Nereden Alındı? <span class="text-rose-500">*</span></label>
+            <input id="tripPickup" class="app-field" required placeholder="Alınan konum / ilçe">
+          </div>
+
+          <div>
+            <label class="app-label">Boşaltma Yeri (Nereye Götürüldü?) <span class="text-rose-500">*</span></label>
+            <input id="tripDropoff" class="app-field" required placeholder="Teslim edilen yer / servis">
+          </div>
+
+          <div>
+            <label class="app-label">Sefer Fotoğrafları (En fazla 8)</label>
+            <input id="tripPhotos" class="app-field text-xs" type="file" accept="image/*" multiple>
+            <div id="photoPreviews" class="grid grid-cols-4 gap-2 mt-2"></div>
+          </div>
+        </div>
+
+        <div class="pt-2 space-y-2.5">
+          <button type="submit" class="btn-primary-blue w-full py-3.5 text-base shadow-sm">Kaydet</button>
+          <button type="button" onclick="switchDriverTab('tabHome')" class="btn-outline-light w-full py-3">İptal</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- SEKME 3: GİDERLER VE YENİ GİDER EKLE (GÖRSEL 3 BİREBİR) -->
+    <div id="tabExpense" class="hidden p-4 space-y-4">
+      <button type="button" onclick="switchDriverTab('tabHome')" class="inline-flex items-center gap-1 text-sm font-semibold text-[#0b5ed7]">
+        <span>‹</span> Portal
+      </button>
+      <h1 class="text-2xl font-extrabold text-slate-900">Yeni Gider Ekle</h1>
+
+      <form id="driverExpenseForm" class="app-card p-4 space-y-4">
+        <div class="border-b border-slate-100 pb-2">
+          <h3 class="text-sm font-bold text-slate-700">Gider bilgileri</h3>
+        </div>
+
+        <div>
+          <label class="app-label">Araç <span class="text-rose-500">*</span></label>
+          <select id="expTruckSelect" class="app-field" required>
+            <option value="">Araç seçin</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="app-label">Gider kategorisi <span class="text-rose-500">*</span></label>
+          <select id="expCategory" class="app-field" required>
+            <option value="">Kategori seçin</option>
+            <option value="Yakıt (Mazot / Benzin)">Yakıt (Mazot / Benzin)</option>
+            <option value="Otoyol / Köprü / HGS">Otoyol / Köprü / HGS</option>
+            <option value="Bakım / Tamir / Lastik">Bakım / Tamir / Lastik</option>
+            <option value="Yemek / Harcırah">Yemek / Harcırah</option>
+            <option value="Yıkama / Sarf Malzeme">Yıkama / Sarf Malzeme</option>
+            <option value="Diğer Gider">Diğer Gider</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="app-label">Tarih <span class="text-rose-500">*</span></label>
+          <input id="expDate" class="app-field" type="date" required>
+        </div>
+
+        <div>
+          <label class="app-label">Tutar <span class="text-rose-500">*</span></label>
+          <div class="relative">
+            <input id="expAmount" class="app-field pr-9" type="number" min="0.01" step="0.01" required placeholder="0,00">
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">₺</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="app-label">Fatura no</label>
+          <input id="expInvoiceNo" class="app-field" placeholder="Opsiyonel fiş / fatura no">
+        </div>
+
+        <div>
+          <label class="app-label">Açıklama</label>
+          <input id="expNote" class="app-field" placeholder="Kısa açıklama...">
+        </div>
+
+        <div class="pt-2 space-y-2.5">
+          <button type="submit" class="btn-primary-blue w-full py-3.5 text-base shadow-sm">Kaydet</button>
+          <button type="button" onclick="switchDriverTab('tabHome')" class="btn-outline-light w-full py-3">İptal</button>
+        </div>
+      </form>
+
+      <!-- Son Eklenen Giderler -->
+      <div class="app-card p-4 space-y-3">
+        <h3 class="text-sm font-bold text-slate-800">Son Gider Kayıtları</h3>
+        <div id="driverExpenseList" class="space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- SEKME 4: PROFİL BİLGİLERİ & ŞİFRE GÜNCELLE (GÖRSEL 2 BİREBİR) -->
+    <div id="tabProfile" class="hidden p-4 space-y-4">
+      <div class="app-card p-5 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Profil Bilgileri</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Hesabınızın adını ve e-posta adresini güncelleyin.</p>
+        </div>
+
+        <form id="driverProfileForm" class="space-y-3.5">
+          <div>
+            <label class="app-label">Ad Soyad</label>
+            <input id="profName" class="app-field" required>
+          </div>
+          <div>
+            <label class="app-label">Kullanıcı Adı / Plaka</label>
+            <input id="profPlate" class="app-field" required>
+          </div>
+          <div>
+            <label class="app-label">E-posta</label>
+            <input id="profEmail" class="app-field" type="email" required>
+          </div>
+          <div class="pt-1">
+            <button type="submit" class="btn-dark-save">Kaydet</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="app-card p-5 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Şifre Güncelle</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Hesabınızı güvende tutmak için uzun ve güçlü bir şifre kullandığınızdan emin olun.</p>
+        </div>
+
+        <form id="driverPassUpdateForm" class="space-y-3.5">
+          <div>
+            <label class="app-label">Mevcut Şifre</label>
+            <input id="profOldPass" class="app-field" type="password" required>
+          </div>
+          <div>
+            <label class="app-label">Yeni Şifre</label>
+            <input id="profNewPass" class="app-field" type="password" minlength="4" required>
+          </div>
+          <div class="pt-1">
+            <button type="submit" class="btn-dark-save">Şifreyi Güncelle</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- SEKME 5: MENÜ (EK İŞLEMLER & YÖNETİCİ GEÇİŞİ) -->
+    <div id="tabMenu" class="hidden p-4 space-y-4">
+      <h1 class="text-xl font-extrabold text-slate-900">Menü</h1>
+      <div class="app-card divide-y divide-slate-100">
+        <button type="button" onclick="openNewJobForm()" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
+          <div>
+            <div class="font-bold text-slate-800 text-sm">+ Yeni İş / Sefer Bildirimi</div>
+            <div class="text-xs text-slate-500">Yapılan çekici işini ve fotoğrafları kaydet</div>
+          </div>
+          <span class="text-slate-400">›</span>
+        </button>
+        <button type="button" onclick="openNewExpenseForm()" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
+          <div>
+            <div class="font-bold text-slate-800 text-sm">₺ Yeni Gider Ekle</div>
+            <div class="text-xs text-slate-500">Yakıt, HGS, bakım veya yemek fişi gir</div>
+          </div>
+          <span class="text-slate-400">›</span>
+        </button>
+        <button type="button" onclick="startDriverTracking();notify('GPS konumu yenilendi.')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
+          <div>
+            <div class="font-bold text-slate-800 text-sm">📍 GPS Konum Paylaşımını Yenile</div>
+            <div class="text-xs text-slate-500">Canlı araç takip sinyalini güncelle</div>
+          </div>
+          <span class="text-slate-400">›</span>
+        </button>
+        <button type="button" onclick="showMode('admin')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
+          <div>
+            <div class="font-bold text-[#0b5ed7] text-sm">🛡️ Yönetici Paneline Geç</div>
+            <div class="text-xs text-slate-500">Canlı harita, onaylar ve genel kasa yönetimi</div>
+          </div>
+          <span class="text-slate-400">›</span>
+        </button>
+        <button type="button" id="driverLogout" class="w-full p-4 flex items-center justify-between text-left hover:bg-rose-50">
+          <div>
+            <div class="font-bold text-rose-600 text-sm">Çıkış Yap</div>
+            <div class="text-xs text-slate-500">Oturumu kapat ve konum paylaşımını durdur</div>
+          </div>
+          <span class="text-rose-400">›</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- SABİT ALT NAVİGASYON BARI (GÖRSEL 1, 2, 3, 4 ALT MENÜ) -->
+    <nav class="bottom-nav max-w-lg mx-auto">
+      <div class="nav-item active" data-tab="tabHome" onclick="switchDriverTab('tabHome')">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span>Anasayfa</span>
+      </div>
+      <div class="nav-item" data-tab="tabExpense" onclick="openNewExpenseForm()">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v10m2.5-7.5c0-1.1-1.1-2-2.5-2s-2.5.9-2.5 2 1.1 2 2.5 2 2.5.9 2.5 2-1.1 2-2.5 2-2.5-.9-2.5-2"/></svg>
+        <span>Gider</span>
+      </div>
+      <div class="flex flex-col items-center justify-center flex-1">
+        <div class="nav-fab" onclick="openNewJobForm()" title="Yeni İş Ekle">+</div>
+      </div>
+      <div class="nav-item" data-tab="tabProfile" onclick="switchDriverTab('tabProfile')">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        <span>Profil</span>
+      </div>
+      <div class="nav-item" data-tab="tabMenu" onclick="switchDriverTab('tabMenu')">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span>Menü</span>
+      </div>
+    </nav>
+
   </div>
- </div>
 </section>
 
-<section id="adminSection" class="hidden space-y-5">
- <div id="adminLoginBox" class="glass rounded-3xl p-6 max-w-md mx-auto space-y-4">
-  <p class="text-xs text-amber-400 font-bold">YÖNETİCİ GİRİŞİ</p>
-  <h2 class="text-xl font-extrabold">Yönetici Paneli</h2>
-  <form id="adminLoginForm" class="space-y-3">
-   <div><label>Yönetici Şifresi</label><input id="adminLoginPassword" class="field" type="password" required autocomplete="current-password"></div>
-   <button class="btn btn-amber w-full">Giriş Yap</button>
-  </form>
-  <p class="text-[11px] text-slate-500">İlk kurulum varsayılan şifresi: 3454</p>
- </div>
-
- <div id="adminDashboard" class="hidden space-y-5">
-  <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-   <div><p class="text-xs text-amber-400 font-bold">YÖNETİCİ PANELİ</p><h2 class="text-xl font-extrabold">Genel Yönetim</h2></div>
-   <div class="flex gap-2"><button id="syncBtn" class="btn btn-cyan">Buluttan Yenile</button><button id="adminLogout" class="btn btn-red">Kilitle</button></div>
+<!-- ========================================================= -->
+<!-- 2. YÖNETİCİ PANELİ (MEVCUT TÜM ÖZELLİKLER KORUNDU)         -->
+<!-- ========================================================= -->
+<section id="adminSection" class="hidden max-w-6xl mx-auto p-4 space-y-5">
+  <div class="glass rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-amber-500 text-black font-black flex items-center justify-center">AO</div>
+      <div>
+        <h1 class="font-extrabold text-white">AYKUT OTO ÇEKİCİ</h1>
+        <p class="text-[10px] text-slate-400">Yönetici Kontrol Merkezi</p>
+      </div>
+    </div>
+    <button id="backToDriverBtn" class="btn btn-cyan">← Şoför Uygulamasına Dön</button>
   </div>
 
-  <div class="glass rounded-3xl p-5 space-y-4">
-   <div class="flex flex-wrap justify-between items-center gap-2">
-    <div><p class="text-xs text-emerald-400 font-bold">CANLI GPS TAKİBİ</p><h3 class="text-lg font-extrabold">Araç Takip Haritası</h3><p class="text-xs text-slate-400 mt-1">Konum paylaşımı açık şoförlerin son konumları gösterilir.</p></div>
-    <button id="refreshLocationsBtn" class="btn btn-cyan">Konumları Yenile</button>
-   </div>
-   <div id="vehicleMap"></div>
-   <div id="vehicleLocationList" class="grid grid-cols-1 md:grid-cols-2 gap-3"><p class="text-sm text-slate-400">Araç konumları bekleniyor...</p></div>
+  <div id="adminLoginBox" class="glass rounded-3xl p-6 max-w-md mx-auto space-y-4">
+    <p class="text-xs text-amber-400 font-bold">YÖNETİCİ GİRİŞİ</p>
+    <h2 class="text-xl font-extrabold text-white">Yönetici Paneli</h2>
+    <form id="adminLoginForm" class="space-y-3">
+      <div><label class="admin-label">Yönetici Şifresi</label><input id="adminLoginPassword" class="field" type="password" required autocomplete="current-password"></div>
+      <button class="btn btn-amber w-full">Giriş Yap</button>
+    </form>
+    <p class="text-[11px] text-slate-400">İlk kurulum varsayılan şifresi: 3454</p>
   </div>
 
-  <div class="glass rounded-3xl p-5 space-y-4">
-   <h3 class="text-lg font-extrabold">Yönetici Şifresini Değiştir</h3>
-   <form id="changeAdminPasswordForm" class="grid grid-cols-1 md:grid-cols-3 gap-3">
-    <div><label>Mevcut Şifre</label><input id="oldAdminPassword" class="field" type="password" required></div>
-    <div><label>Yeni Şifre</label><input id="newAdminPassword" class="field" type="password" minlength="4" required></div>
-    <div><label>Yeni Şifre Tekrar</label><input id="repeatAdminPassword" class="field" type="password" minlength="4" required></div>
-    <div class="md:col-span-3"><button class="btn btn-amber w-full">Şifreyi Güncelle</button></div>
-   </form>
-  </div>
+  <div id="adminDashboard" class="hidden space-y-5">
+    <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div><p class="text-xs text-amber-400 font-bold">YÖNETİCİ PANELİ</p><h2 class="text-xl font-extrabold text-white">Genel Yönetim</h2></div>
+      <div class="flex gap-2"><button id="syncBtn" class="btn btn-cyan">Buluttan Yenile</button><button id="adminLogout" class="btn btn-red">Kilitle</button></div>
+    </div>
 
-  <div class="glass rounded-3xl p-5 space-y-4">
-   <div><p class="text-xs text-emerald-400 font-bold">YENİ GÖREVLENDİRME</p><h3 class="text-lg font-extrabold">Şoföre İş Gönder</h3></div>
-   <form id="assignJobForm" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-    <div class="md:col-span-2"><label>İş Gönderilecek Şoför</label><select id="assignDriver" class="field" required><option value="">Şoför seçin</option></select></div>
-    <div><label>Alınacak Yer</label><input id="jobPickup" class="field" required></div>
-    <div><label>Bırakılacak Yer</label><input id="jobDropoff" class="field" required></div>
-    <div><label>Araç Bilgisi</label><input id="jobVehicle" class="field"></div>
-    <div><label>İş Tarihi</label><input id="jobDate" class="field" type="datetime-local" required></div>
-    <div class="md:col-span-2"><label>İş Açıklaması</label><textarea id="jobNote" class="field" rows="3"></textarea></div>
-    <div class="md:col-span-2"><button class="btn btn-green w-full">Seçilen Şoföre İşi Gönder</button></div>
-   </form>
-   <div><h4 class="font-bold text-sm mb-3">Gönderilen İşler</h4><div id="adminJobs" class="space-y-3"></div></div>
-  </div>
+    <div class="glass rounded-3xl p-5 space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div><p class="text-xs text-emerald-400 font-bold">CANLI GPS TAKİBİ</p><h3 class="text-lg font-extrabold text-white">Araç Takip Haritası</h3><p class="text-xs text-slate-400 mt-1">Konum paylaşımı açık şoförlerin son konumları gösterilir.</p></div>
+        <button id="refreshLocationsBtn" class="btn btn-cyan">Konumları Yenile</button>
+      </div>
+      <div id="vehicleMap"></div>
+      <div id="vehicleLocationList" class="grid grid-cols-1 md:grid-cols-2 gap-3"><p class="text-sm text-slate-400">Araç konumları bekleniyor...</p></div>
+    </div>
 
-  <div class="glass rounded-3xl p-5 space-y-3"><h3 class="text-lg font-extrabold">Şoför Üyelikleri ve Onaylar</h3><div id="adminDrivers" class="space-y-3"></div></div>
-  <div class="glass rounded-3xl p-5 space-y-3"><h3 class="text-lg font-extrabold">Şoförlerden Gelen Seferler</h3><div id="adminTrips" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div></div>
+    <div class="glass rounded-3xl p-5 space-y-4">
+      <div><p class="text-xs text-emerald-400 font-bold">YENİ GÖREVLENDİRME</p><h3 class="text-lg font-extrabold text-white">Şoföre İş Gönder</h3></div>
+      <form id="assignJobForm" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="md:col-span-2"><label class="admin-label">İş Gönderilecek Şoför</label><select id="assignDriver" class="field" required><option value="">Şoför seçin</option></select></div>
+        <div><label class="admin-label">Alınacak Yer</label><input id="jobPickup" class="field" required></div>
+        <div><label class="admin-label">Bırakılacak Yer</label><input id="jobDropoff" class="field" required></div>
+        <div><label class="admin-label">Araç Bilgisi</label><input id="jobVehicle" class="field"></div>
+        <div><label class="admin-label">İş Tarihi</label><input id="jobDate" class="field" type="datetime-local" required></div>
+        <div class="md:col-span-2"><label class="admin-label">İş Açıklaması</label><textarea id="jobNote" class="field" rows="2"></textarea></div>
+        <div class="md:col-span-2"><button class="btn btn-green w-full">Seçilen Şoföre İşi Gönder</button></div>
+      </form>
+      <div><h4 class="font-bold text-sm mb-3 text-white">Gönderilen İşler</h4><div id="adminJobs" class="space-y-3"></div></div>
+    </div>
 
-  <div class="glass rounded-3xl p-5 space-y-4">
-   <h3 class="text-lg font-extrabold">Personel / Çekici Listesi</h3>
-   <form id="staffForm" class="grid grid-cols-1 md:grid-cols-5 gap-3">
-    <div><label>Ad Soyad</label><input id="staffName" class="field" required></div>
-    <div><label>Plaka</label><input id="staffPlate" class="field" required></div>
-    <div><label>Başlangıç Tarihi</label><input id="staffDate" class="field" type="date" required></div>
-    <div><label>Maaş (₺)</label><input id="staffSalary" class="field" type="number" min="0" required></div>
-    <div><label>Sigorta (₺)</label><input id="staffInsurance" class="field" type="number" min="0" required></div>
-    <div class="md:col-span-5"><button class="btn btn-amber w-full">Personel Ekle</button></div>
-   </form>
-   <div id="staffList" class="space-y-3"></div>
-  </div>
+    <div class="glass rounded-3xl p-5 space-y-3"><h3 class="text-lg font-extrabold text-white">Şoför Üyelikleri ve Onaylar</h3><div id="adminDrivers" class="space-y-3"></div></div>
+    <div class="glass rounded-3xl p-5 space-y-3"><h3 class="text-lg font-extrabold text-white">Şoförlerden Gelen Seferler / İşler</h3><div id="adminTrips" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div></div>
 
-  <div class="glass rounded-3xl p-5 space-y-4">
-   <h3 class="text-lg font-extrabold">Gelir / Gider Takibi</h3>
-   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-    <div class="card"><p class="text-xs text-slate-400">Toplam Gelir</p><h3 id="totalIncome" class="text-xl text-emerald-400 font-extrabold">0 ₺</h3></div>
-    <div class="card"><p class="text-xs text-slate-400">Toplam Gider</p><h3 id="totalExpense" class="text-xl text-rose-400 font-extrabold">0 ₺</h3></div>
-    <div class="card"><p class="text-xs text-slate-400">Net Durum</p><h3 id="totalNet" class="text-xl text-amber-300 font-extrabold">0 ₺</h3></div>
-   </div>
-   <form id="financeForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
-    <div><label>İşlem Türü</label><select id="financeType" class="field"><option value="expense">Gider</option><option value="income">Gelir</option></select></div>
-    <div><label>Açıklama</label><input id="financeTitle" class="field" required></div>
-    <div><label>Tutar</label><input id="financeAmount" class="field" type="number" min="1" required></div>
-    <div><label>Tarih</label><input id="financeDate" class="field" type="date" required></div>
-    <div class="md:col-span-4"><button class="btn btn-green w-full">Finans Kaydı Ekle</button></div>
-   </form>
-   <div id="financeList" class="space-y-2"></div>
-  </div>
+    <div class="glass rounded-3xl p-5 space-y-4">
+      <div>
+        <h3 class="text-lg font-extrabold text-white">Şirket Araçları & Personel Listesi</h3>
+        <p class="text-xs text-slate-400">Buraya eklediğiniz araçlar şoför uygulamasındaki "Araçlarım" listesinde de görünür.</p>
+      </div>
+      <form id="staffForm" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <div><label class="admin-label">Araç Adı / Şoför</label><input id="staffName" class="field" required placeholder="Örn: BÜYÜK KAYAR KASA"></div>
+        <div><label class="admin-label">Plaka</label><input id="staffPlate" class="field" required placeholder="34 PDP 560"></div>
+        <div><label class="admin-label">Başlangıç Tarihi</label><input id="staffDate" class="field" type="date" required></div>
+        <div><label class="admin-label">Maaş (₺)</label><input id="staffSalary" class="field" type="number" min="0" required value="0"></div>
+        <div><label class="admin-label">Sigorta (₺)</label><input id="staffInsurance" class="field" type="number" min="0" required value="0"></div>
+        <div class="md:col-span-5"><button class="btn btn-amber w-full">Araç / Personel Ekle</button></div>
+      </form>
+      <div id="staffList" class="space-y-3"></div>
+    </div>
 
-  <div class="glass rounded-3xl p-5 space-y-4">
-   <h3 class="text-lg font-extrabold">Yönetici Hesapları</h3>
-   <form id="addAdminForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-    <div><label>Yönetici Adı</label><input id="newAdminName" class="field" required></div>
-    <div><label>Yeni Şifre</label><input id="newAdminPass" class="field" type="password" minlength="4" required></div>
-    <div class="flex items-end"><button class="btn btn-amber w-full">Yönetici Ekle</button></div>
-   </form>
-   <div id="adminAccountsList" class="space-y-2"></div>
+    <div class="glass rounded-3xl p-5 space-y-4">
+      <h3 class="text-lg font-extrabold text-white">Gelir / Gider Takibi</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="card"><p class="text-xs text-slate-400">Toplam Gelir</p><h3 id="totalIncome" class="text-xl text-emerald-400 font-extrabold">0 ₺</h3></div>
+        <div class="card"><p class="text-xs text-slate-400">Toplam Gider</p><h3 id="totalExpense" class="text-xl text-rose-400 font-extrabold">0 ₺</h3></div>
+        <div class="card"><p class="text-xs text-slate-400">Net Durum</p><h3 id="totalNet" class="text-xl text-amber-300 font-extrabold">0 ₺</h3></div>
+      </div>
+      <form id="financeForm" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div><label class="admin-label">İşlem Türü</label><select id="financeType" class="field"><option value="expense">Gider</option><option value="income">Gelir</option></select></div>
+        <div><label class="admin-label">Açıklama</label><input id="financeTitle" class="field" required></div>
+        <div><label class="admin-label">Tutar</label><input id="financeAmount" class="field" type="number" min="1" required></div>
+        <div><label class="admin-label">Tarih</label><input id="financeDate" class="field" type="date" required></div>
+        <div class="md:col-span-4"><button class="btn btn-green w-full">Finans Kaydı Ekle</button></div>
+      </form>
+      <div id="financeList" class="space-y-2"></div>
+    </div>
+
+    <div class="glass rounded-3xl p-5 space-y-4">
+      <h3 class="text-lg font-extrabold text-white">Yönetici Şifresini Değiştir</h3>
+      <form id="changeAdminPasswordForm" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div><label class="admin-label">Mevcut Şifre</label><input id="oldAdminPassword" class="field" type="password" required></div>
+        <div><label class="admin-label">Yeni Şifre</label><input id="newAdminPassword" class="field" type="password" minlength="4" required></div>
+        <div><label class="admin-label">Yeni Şifre Tekrar</label><input id="repeatAdminPassword" class="field" type="password" minlength="4" required></div>
+        <div class="md:col-span-3"><button class="btn btn-amber w-full">Şifreyi Güncelle</button></div>
+      </form>
+    </div>
+
+    <div class="glass rounded-3xl p-5 space-y-4">
+      <h3 class="text-lg font-extrabold text-white">Yönetici Hesapları</h3>
+      <form id="addAdminForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div><label class="admin-label">Yönetici Adı</label><input id="newAdminName" class="field" required></div>
+        <div><label class="admin-label">Yeni Şifre</label><input id="newAdminPass" class="field" type="password" minlength="4" required></div>
+        <div class="flex items-end"><button class="btn btn-amber w-full">Yönetici Ekle</button></div>
+      </form>
+      <div id="adminAccountsList" class="space-y-2"></div>
+    </div>
   </div>
- </div>
 </section>
-</main>
 
 <script>
 "use strict";
 
 const DB="https://aykut-oto-servis-default-rtdb.firebaseio.com";
 const K={
- drivers:"aykut_cekici_driver_accounts_v3",
- trips:"aykut_cekici_trips_v3",
- staff:"aykut_cekici_staff_v3",
- entries:"aykut_cekici_entries_v3",
- admins:"aykut_cekici_admin_accounts_v3",
- jobs:"aykut_cekici_jobs_v1",
- locations:"aykut_cekici_live_locations_v1"
+  drivers:"aykut_cekici_driver_accounts_v3",
+  trips:"aykut_cekici_trips_v3",
+  staff:"aykut_cekici_staff_v3",
+  entries:"aykut_cekici_entries_v3",
+  admins:"aykut_cekici_admin_accounts_v3",
+  jobs:"aykut_cekici_jobs_v1",
+  locations:"aykut_cekici_live_locations_v1"
 };
 
 const DEFAULT_ADMINS=[{id:"adm_1",name:"Aykut Yönetici",password:"3454"}];
 const DEFAULT_DRIVERS=[{
- id:"drv_demo_1",name:"Mehmet Kaya",gmail:"mehmet.kaya@gmail.com",
- password:"1234",plate:"34 AYK 01",status:"approved"
+  id:"drv_demo_1",name:"Mehmet Kaya",gmail:"mehmet.kaya@gmail.com",
+  password:"1234",plate:"34 AYK 01",status:"approved"
 }];
 
 const CARS={
- "Fiat":["Egea","Egea Cross","Linea","Doblo","Fiorino","Tipo"],
- "Renault":["Clio","Megane","Taliant","Captur","Kangoo"],
- "Volkswagen":["Passat","Golf","Polo","Tiguan","Jetta","Caddy","Transporter"],
- "Toyota":["Corolla","Yaris","C-HR","Rav4","Hilux"],
- "Ford":["Focus","Fiesta","Kuga","Transit","Courier","Ranger"],
- "Hyundai":["i20","i30","Tucson","Bayon","Accent"],
- "Peugeot":["208","308","2008","3008","Partner","Rifter"],
- "Opel":["Corsa","Astra","Mokka","Insignia"],
- "BMW":["1 Serisi","3 Serisi","5 Serisi","X1","X3","X5"],
- "Mercedes-Benz":["A Serisi","C Serisi","E Serisi","Vito","Sprinter"],
- "Audi":["A3","A4","A6","Q3","Q5"],
- "Honda":["Civic","City","CR-V"],
- "Nissan":["Qashqai","Juke","X-Trail"],
- "Dacia":["Duster","Sandero","Jogger"],
- "Skoda":["Octavia","Superb","Fabia","Kodiaq"],
- "Kia":["Sportage","Ceed","Rio"],
- "Citroen":["C3","C4","Berlingo"],
- "Togg":["T10X"],
- "Diğer":["Binek Araç","SUV","Ticari Araç","Motosiklet"]
+  "Fiat":["Egea","Egea Cross","Linea","Doblo","Fiorino","Tipo"],
+  "Renault":["Clio","Megane","Taliant","Captur","Kangoo"],
+  "Volkswagen":["Passat","Golf","Polo","Tiguan","Jetta","Caddy","Transporter"],
+  "Toyota":["Corolla","Yaris","C-HR","Rav4","Hilux"],
+  "Ford":["Focus","Fiesta","Kuga","Transit","Courier","Ranger"],
+  "Hyundai":["i20","i30","Tucson","Bayon","Accent"],
+  "Peugeot":["208","308","2008","3008","Partner","Rifter"],
+  "Opel":["Corsa","Astra","Mokka","Insignia"],
+  "BMW":["1 Serisi","3 Serisi","5 Serisi","X1","X3","X5"],
+  "Mercedes-Benz":["A Serisi","C Serisi","E Serisi","Vito","Sprinter"],
+  "Audi":["A3","A4","A6","Q3","Q5"],
+  "Honda":["Civic","City","CR-V"],
+  "Nissan":["Qashqai","Juke","X-Trail"],
+  "Dacia":["Duster","Sandero","Jogger"],
+  "Skoda":["Octavia","Superb","Fabia","Kodiaq"],
+  "Kia":["Sportage","Ceed","Rio"],
+  "Citroen":["C3","C4","Berlingo"],
+  "Togg":["T10X"],
+  "Diğer":["Binek Araç","SUV","Ticari Araç","Motosiklet"]
 };
 
 let data={drivers:[],trips:[],staff:[],entries:[],admins:[],jobs:[]};
@@ -258,357 +787,559 @@ let activeDriver=null;
 let adminUnlocked=false;
 let selectedPhotos=[];
 let loadInProgress=false;
+let currentDriverTab="tabHome";
 
 function $(id){return document.getElementById(id)}
-function money(n){return (Number(n)||0).toLocaleString("tr-TR")+" ₺"}
+function money(n){return (Number(n)||0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₺"}
+function moneyShort(n){return (Number(n)||0).toLocaleString("tr-TR")+" ₺"}
 function safe(v){
- return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))
+  return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))
 }
 function notify(msg){
- $("toast").textContent=msg;
- $("toast").classList.remove("hidden");
- clearTimeout(window.toastTimer);
- window.toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),4500);
+  $("toast").textContent=msg;
+  $("toast").classList.remove("hidden");
+  clearTimeout(window.toastTimer);
+  window.toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),4000);
 }
 function badge(ok,text){
- $("cloudStatus").textContent=text||(ok?"Bulut Bağlantısı Aktif":"Firebase Hatası");
- $("cloudStatus").className="text-[10px] px-3 py-2 rounded-full "+(ok?"bg-emerald-500/15 text-emerald-300":"bg-rose-500/15 text-rose-300");
+  $("cloudStatus").textContent=text||(ok?"Bulut Aktif":"Bağlantı Hatası");
+  $("cloudStatus").className="text-[10px] px-2.5 py-1 rounded-full font-semibold border "+(ok?"bg-emerald-50 text-emerald-700 border-emerald-200":"bg-rose-50 text-rose-700 border-rose-200");
 }
 function localRead(key,fallback){
- try{
-  const v=JSON.parse(localStorage.getItem(key)||"null");
-  return Array.isArray(v)?v:fallback;
- }catch(e){return fallback}
+  try{
+    const v=JSON.parse(localStorage.getItem(key)||"null");
+    return Array.isArray(v)?v:fallback;
+  }catch(e){return fallback}
 }
 function localWrite(key,value){
- try{localStorage.setItem(key,JSON.stringify(value))}
- catch(e){notify("Yerel depolama alanı doldu. Fotoğraf boyutlarını azaltın.")}
+  try{localStorage.setItem(key,JSON.stringify(value))}
+  catch(e){notify("Yerel depolama doldu.")}
 }
 function normalize(value){
- if(!value)return [];
- if(Array.isArray(value))return value.filter(Boolean);
- return Object.entries(value).filter(([,v])=>v&&typeof v==="object").map(([id,v])=>({...v,id:v.id||id}));
+  if(!value)return [];
+  if(Array.isArray(value))return value.filter(Boolean);
+  return Object.entries(value).filter(([,v])=>v&&typeof v==="object").map(([id,v])=>({...v,id:v.id||id}));
 }
 function keyFor(node){return K[node]}
 
 async function cloudGet(node){
- const res=await fetch(`${DB}/${keyFor(node)}.json`,{cache:"no-store"});
- if(!res.ok)throw new Error(node+" okunamadı. HTTP "+res.status);
- const result=normalize(await res.json());
- data[node]=result;
- localWrite(keyFor(node),result);
- return result;
+  const res=await fetch(`${DB}/${keyFor(node)}.json`,{cache:"no-store"});
+  if(!res.ok)throw new Error(node+" okunamadı. HTTP "+res.status);
+  const result=normalize(await res.json());
+  data[node]=result;
+  localWrite(keyFor(node),result);
+  return result;
 }
 async function cloudSave(node,list){
- const obj={};
- list.forEach((item,i)=>{obj[item.id||`${node}_${i}`]=item});
- const res=await fetch(`${DB}/${keyFor(node)}.json`,{
-  method:"PUT",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify(obj)
- });
- if(!res.ok)throw new Error(node+" kaydedilemedi. HTTP "+res.status+" "+await res.text());
- data[node]=list;
- localWrite(keyFor(node),list);
- return true;
+  const obj={};
+  list.forEach((item,i)=>{obj[item.id||`${node}_${i}`]=item});
+  const res=await fetch(`${DB}/${keyFor(node)}.json`,{
+    method:"PUT",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(obj)
+  });
+  if(!res.ok)throw new Error(node+" kaydedilemedi.");
+  data[node]=list;
+  localWrite(keyFor(node),list);
+  return true;
 }
 
-/* VERİLERİ YÜKLEME */
 async function loadAll(){
- if(loadInProgress)return false;
- loadInProgress=true;
- badge(true,"Firebase verileri yükleniyor...");
- try{
-  const nodes=["drivers","trips","staff","entries","admins","jobs"];
-  const results=await Promise.allSettled(nodes.map(node=>cloudGet(node)));
-  const failed=results.map((r,i)=>r.status==="rejected"?nodes[i]+": "+r.reason.message:null).filter(Boolean);
-  if(failed.length)throw new Error(failed.join(" | "));
-
-  if(!data.admins.length){
-   data.admins=DEFAULT_ADMINS;
-   await cloudSave("admins",data.admins);
+  if(loadInProgress)return false;
+  loadInProgress=true;
+  badge(true,"Senkronize...");
+  try{
+    const nodes=["drivers","trips","staff","entries","admins","jobs"];
+    const results=await Promise.allSettled(nodes.map(node=>cloudGet(node)));
+    const failed=results.map((r,i)=>r.status==="rejected"?nodes[i]:null).filter(Boolean);
+    if(failed.length)throw new Error("Bazı veriler alınamadı");
+    if(!data.admins.length){
+      data.admins=DEFAULT_ADMINS;
+      await cloudSave("admins",data.admins);
+    }
+    renderDriver();
+    if(adminUnlocked)renderAdmin();
+    badge(true,"Bulut Aktif");
+    return true;
+  }catch(error){
+    badge(false,"Çevrimdışı / Hata");
+    return false;
+  }finally{
+    loadInProgress=false;
   }
-
-  renderDriver();
-  if(adminUnlocked)renderAdmin();
-
-  badge(true,"Bulut Bağlantısı Aktif");
-  return true;
- }catch(error){
-  console.error("Firebase / Uygulama Hatası:",error);
-  badge(false,"Firebase Bağlantı Hatası");
-  notify(error.message);
-  return false;
- }finally{
-  loadInProgress=false;
- }
 }
 
 function initLocal(){
- for(const node of ["drivers","trips","staff","entries","admins","jobs"]){
-  data[node]=localRead(keyFor(node),node==="admins"?DEFAULT_ADMINS:node==="drivers"?DEFAULT_DRIVERS:[]);
- }
- if(!data.admins.length)data.admins=DEFAULT_ADMINS;
+  for(const node of ["drivers","trips","staff","entries","admins","jobs"]){
+    data[node]=localRead(keyFor(node),node==="admins"?DEFAULT_ADMINS:node==="drivers"?DEFAULT_DRIVERS:[]);
+  }
+  if(!data.admins.length)data.admins=DEFAULT_ADMINS;
 }
 
-/* EKRAN GEÇİŞLERİ */
+/* =========================================================
+   MOD VE SEKME GEÇİŞLERİ
+========================================================= */
 function showMode(mode){
- $("driverSection").classList.toggle("hidden",mode!=="driver");
- $("adminSection").classList.toggle("hidden",mode!=="admin");
- if(mode==="driver")renderDriver();
- if(mode==="admin"){
-  renderAdmin();
-  if(adminUnlocked){startLocationRefresh();setTimeout(()=>vehicleMap&&vehicleMap.invalidateSize(),150);}
- }
+  const isAdmin = mode === "admin";
+  document.body.classList.toggle("admin-mode", isAdmin);
+  $("driverSection").classList.toggle("hidden", isAdmin);
+  $("adminSection").classList.toggle("hidden", !isAdmin);
+  if(!isAdmin){
+    renderDriver();
+  }else{
+    renderAdmin();
+    if(adminUnlocked){
+      startLocationRefresh();
+      setTimeout(()=>vehicleMap&&vehicleMap.invalidateSize(),150);
+    }
+  }
 }
-$("driverModeBtn").onclick=()=>showMode("driver");
-$("adminModeBtn").onclick=()=>showMode("admin");
+$("switchToAdminTop").onclick=()=>showMode("admin");
+$("backToDriverBtn").onclick=()=>showMode("driver");
 
+function switchDriverTab(tabId){
+  currentDriverTab=tabId;
+  ["tabHome","tabNewJob","tabExpense","tabProfile","tabMenu"].forEach(id=>{
+    $(id).classList.toggle("hidden", id!==tabId);
+  });
+  document.querySelectorAll(".nav-item").forEach(el=>{
+    el.classList.toggle("active", el.getAttribute("data-tab")===tabId);
+  });
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function openNewJobForm(preselectPlate){
+  populateVehicleSelects();
+  if(preselectPlate){
+    $("tripTruckSelect").value=preselectPlate;
+  }
+  $("tripDateInput").value=new Date().toISOString().slice(0,10);
+  switchDriverTab("tabNewJob");
+}
+
+function openNewExpenseForm(preselectPlate){
+  populateVehicleSelects();
+  if(preselectPlate){
+    $("expTruckSelect").value=preselectPlate;
+  }
+  $("expDate").value=new Date().toISOString().slice(0,10);
+  switchDriverTab("tabExpense");
+}
+
+window.switchDriverTab=switchDriverTab;
+window.openNewJobForm=openNewJobForm;
+window.openNewExpenseForm=openNewExpenseForm;
+
+/* ŞOFÖR GİRİŞ / ÜYELİK SEKMELERİ */
 $("loginTab").onclick=()=>{
- $("driverLoginForm").classList.remove("hidden");
- $("driverRegisterForm").classList.add("hidden");
- $("loginTab").className="btn btn-cyan";
- $("registerTab").className="btn btn-dark";
+  $("driverLoginForm").classList.remove("hidden");
+  $("driverRegisterForm").classList.add("hidden");
+  $("loginTab").className="py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm";
+  $("registerTab").className="py-2 rounded-lg text-xs font-bold text-slate-500";
 };
 $("registerTab").onclick=()=>{
- $("driverLoginForm").classList.add("hidden");
- $("driverRegisterForm").classList.remove("hidden");
- $("loginTab").className="btn btn-dark";
- $("registerTab").className="btn btn-green";
+  $("driverLoginForm").classList.add("hidden");
+  $("driverRegisterForm").classList.remove("hidden");
+  $("loginTab").className="py-2 rounded-lg text-xs font-bold text-slate-500";
+  $("registerTab").className="py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm";
 };
 
 /* ŞOFÖR ÜYELİK */
 $("driverRegisterForm").onsubmit=async e=>{
- e.preventDefault();
- const name=$("regName").value.trim();
- const plate=$("regPlate").value.trim().toUpperCase();
- const gmail=$("regEmail").value.trim().toLowerCase();
- const password=$("regPassword").value;
+  e.preventDefault();
+  const name=$("regName").value.trim();
+  const plate=$("regPlate").value.trim().toUpperCase().replace(/\s+/g,"");
+  const gmail=$("regEmail").value.trim().toLowerCase();
+  const password=$("regPassword").value;
 
- if(!gmail.endsWith("@gmail.com"))return notify("Lütfen @gmail.com adresi kullanın.");
- if(password.length<4)return notify("Şifre en az 4 karakter olmalıdır.");
-
- try{
-  await cloudGet("drivers");
-  if(data.drivers.some(x=>String(x.gmail).toLowerCase()===gmail))return notify("Bu Gmail zaten kayıtlı.");
-
-  const driver={id:"drv_"+Date.now(),name,plate,gmail,password,status:"pending",createdAt:Date.now()};
-  const staff={id:"stf_"+Date.now(),name,plate,gmail,startDate:new Date().toISOString().slice(0,10),salary:0,insurance:0};
-
-  await cloudSave("drivers",[driver,...data.drivers]);
+  if(!gmail.endsWith("@gmail.com"))return notify("Lütfen @gmail.com adresi kullanın.");
+  if(password.length<4)return notify("Şifre en az 4 karakter olmalıdır.");
 
   try{
-   await cloudGet("staff");
-   if(!data.staff.some(x=>x.gmail===gmail))await cloudSave("staff",[staff,...data.staff]);
-  }catch(err){console.warn("Personel kaydı eklenemedi:",err)}
+    await cloudGet("drivers");
+    if(data.drivers.some(x=>String(x.gmail).toLowerCase()===gmail))return notify("Bu Gmail zaten kayıtlı.");
 
-  e.target.reset();
-  $("loginEmail").value=gmail;
-  $("loginTab").click();
-  notify("Üyelik başvurunuz kaydedildi. Yönetici onayı bekleniyor.");
- }catch(err){notify("Üyelik kaydedilemedi: "+err.message)}
+    const driver={id:"drv_"+Date.now(),name,plate,gmail,password,status:"pending",createdAt:Date.now()};
+    const staff={id:"stf_"+Date.now(),name:"OTO ÇEKİCİ ("+name+")",plate,gmail,startDate:new Date().toISOString().slice(0,10),salary:0,insurance:0};
+
+    await cloudSave("drivers",[driver,...data.drivers]);
+    try{
+      await cloudGet("staff");
+      if(!data.staff.some(x=>x.plate===plate))await cloudSave("staff",[staff,...data.staff]);
+    }catch(err){}
+
+    e.target.reset();
+    $("loginEmail").value=gmail;
+    $("loginTab").click();
+    notify("Üyelik başvurunuz kaydedildi. Yönetici onayı bekleniyor.");
+  }catch(err){notify("Üyelik kaydedilemedi: "+err.message)}
 };
 
 /* ŞOFÖR GİRİŞ */
 $("driverLoginForm").onsubmit=async e=>{
- e.preventDefault();
- const gmail=$("loginEmail").value.trim().toLowerCase();
- const password=$("loginPassword").value;
+  e.preventDefault();
+  const gmail=$("loginEmail").value.trim().toLowerCase();
+  const password=$("loginPassword").value;
 
- try{
-  await cloudGet("drivers");
-  const found=data.drivers.find(x=>String(x.gmail).toLowerCase()===gmail);
+  try{
+    await cloudGet("drivers");
+    const found=data.drivers.find(x=>String(x.gmail).toLowerCase()===gmail);
+    if(!found)return notify("Şoför hesabı bulunamadı.");
+    if(found.password!==password)return notify("Şifre hatalı.");
+    if(found.status!=="approved")return notify("Hesabınız henüz yönetici tarafından onaylanmadı.");
 
-  if(!found)return notify("Şoför hesabı bulunamadı.");
-  if(found.password!==password)return notify("Şifre hatalı.");
-  if(found.status!=="approved")return notify("Hesabınız henüz yönetici tarafından onaylanmadı.");
-
-  activeDriver={id:found.id,name:found.name,gmail:found.gmail,plate:found.plate};
-  sessionStorage.setItem("aykut_active_driver",JSON.stringify(activeDriver));
-  adminUnlocked=false;
-  $("driverAuth").classList.add("hidden");
-  $("driverWorkspace").classList.remove("hidden");
-  renderDriver();
-  startDriverTracking();
-  notify("Hoş geldiniz "+found.name);
- }catch(err){notify("Giriş yapılamadı: "+err.message)}
+    activeDriver={id:found.id,name:found.name,gmail:found.gmail,plate:found.plate};
+    sessionStorage.setItem("aykut_active_driver",JSON.stringify(activeDriver));
+    adminUnlocked=false;
+    $("driverAuth").classList.add("hidden");
+    $("driverWorkspace").classList.remove("hidden");
+    switchDriverTab("tabHome");
+    renderDriver();
+    startDriverTracking();
+    notify("Hoş geldiniz "+found.name);
+  }catch(err){notify("Giriş yapılamadı: "+err.message)}
 };
 
 $("driverLogout").onclick=async()=>{
- await stopDriverTracking();
- activeDriver=null;
- sessionStorage.removeItem("aykut_active_driver");
- $("driverWorkspace").classList.add("hidden");
- $("driverAuth").classList.remove("hidden");
- notify("Çıkış yapıldı. Konum takibi durduruldu.");
+  await stopDriverTracking();
+  activeDriver=null;
+  sessionStorage.removeItem("aykut_active_driver");
+  $("driverWorkspace").classList.add("hidden");
+  $("driverAuth").classList.remove("hidden");
+  notify("Çıkış yapıldı.");
 };
 
-/* ARAÇ SEÇİMİ */
+/* PROFİL GÜNCELLEME & ŞİFRE DEĞİŞTİRME (GÖRSEL 2) */
+$("driverProfileForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!activeDriver)return;
+  const newName=$("profName").value.trim();
+  const newPlate=$("profPlate").value.trim().toUpperCase().replace(/\s+/g,"");
+  const newEmail=$("profEmail").value.trim().toLowerCase();
+  try{
+    await cloudGet("drivers");
+    const updated=data.drivers.map(d=>d.id===activeDriver.id?{...d,name:newName,plate:newPlate,gmail:newEmail}:d);
+    await cloudSave("drivers",updated);
+    activeDriver={...activeDriver,name:newName,plate:newPlate,gmail:newEmail};
+    sessionStorage.setItem("aykut_active_driver",JSON.stringify(activeDriver));
+    renderDriver();
+    notify("Profil bilgileri güncellendi.");
+  }catch(err){notify("Güncellenemedi: "+err.message)}
+};
+
+$("driverPassUpdateForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!activeDriver)return;
+  const oldP=$("profOldPass").value;
+  const newP=$("profNewPass").value;
+  try{
+    await cloudGet("drivers");
+    const me=data.drivers.find(d=>d.id===activeDriver.id);
+    if(!me || me.password!==oldP)return notify("Mevcut şifreniz hatalı.");
+    const updated=data.drivers.map(d=>d.id===activeDriver.id?{...d,password:newP}:d);
+    await cloudSave("drivers",updated);
+    e.target.reset();
+    notify("Şifreniz başarıyla güncellendi.");
+  }catch(err){notify("Şifre güncellenemedi: "+err.message)}
+};
+
+/* ARAÇ LİSTESİ OLUŞTURMA (ŞOFÖRÜN ARACI + ŞİRKET ARAÇLARI) */
+function getAvailableVehicles(){
+  const map=new Map();
+  if(activeDriver && activeDriver.plate){
+    const p=activeDriver.plate.toUpperCase().replace(/\s+/g,"");
+    map.set(p,{plate:p,title:"KAYAR KASA / ÇEKİCİ"});
+  }
+  (data.staff||[]).forEach(s=>{
+    if(s.plate){
+      const p=s.plate.toUpperCase().replace(/\s+/g,"");
+      map.set(p,{plate:p,title:(s.name||"OTO ÇEKİCİ").toUpperCase()});
+    }
+  });
+  return Array.from(map.values());
+}
+
+function populateVehicleSelects(){
+  const vehicles=getAvailableVehicles();
+  const opts='<option value="">Araç seçin</option>'+vehicles.map(v=>`<option value="${safe(v.plate)}">${safe(v.plate)} - ${safe(v.title)}</option>`).join("");
+  $("tripTruckSelect").innerHTML=opts;
+  $("expTruckSelect").innerHTML=opts;
+  if(activeDriver && activeDriver.plate){
+    const defPlate=activeDriver.plate.toUpperCase().replace(/\s+/g,"");
+    $("tripTruckSelect").value=defPlate;
+    $("expTruckSelect").value=defPlate;
+  }
+}
+
+/* ARAÇ MARKA / MODEL / YIL SEÇİMLERİ */
 Object.keys(CARS).forEach(brand=>$("tripBrand").add(new Option(brand,brand)));
 $("tripBrand").onchange=()=>{
- $("tripModel").innerHTML='<option value="">Model seçin</option>';
- (CARS[$("tripBrand").value]||[]).forEach(model=>$("tripModel").add(new Option(model,model)));
+  $("tripModel").innerHTML='<option value="">Model seçin</option>';
+  (CARS[$("tripBrand").value]||[]).forEach(model=>$("tripModel").add(new Option(model,model)));
 };
 for(let y=2026;y>=1985;y--)$("tripYear").add(new Option(y,y));
 
 /* FOTOĞRAF SIKIŞTIRMA */
 $("tripPhotos").onchange=async e=>{
- selectedPhotos=[];
- $("photoPreviews").innerHTML="";
- const files=Array.from(e.target.files||[]);
- if(files.length>8){
-  e.target.value="";
-  return notify("Bir sefer için en fazla 8 fotoğraf seçebilirsiniz.");
- }
- for(const file of files){
-  if(!file.type.startsWith("image/"))continue;
-  if(file.size>12*1024*1024){
-   notify(file.name+" dosyası 12 MB sınırını aşıyor.");
-   continue;
+  selectedPhotos=[];
+  $("photoPreviews").innerHTML="";
+  const files=Array.from(e.target.files||[]);
+  if(files.length>8){
+    e.target.value="";
+    return notify("En fazla 8 fotoğraf seçebilirsiniz.");
   }
-  const compressed=await compressImage(file);
-  if(compressed){
-   selectedPhotos.push(compressed);
-   const img=document.createElement("img");
-   img.src=compressed;
-   img.className="w-full h-24 object-cover rounded-xl border border-slate-700";
-   $("photoPreviews").appendChild(img);
+  for(const file of files){
+    if(!file.type.startsWith("image/"))continue;
+    const compressed=await compressImage(file);
+    if(compressed){
+      selectedPhotos.push(compressed);
+      const img=document.createElement("img");
+      img.src=compressed;
+      img.className="w-full h-16 object-cover rounded-lg border border-slate-200";
+      $("photoPreviews").appendChild(img);
+    }
   }
- }
- notify(selectedPhotos.length+" fotoğraf hazır.");
+  notify(selectedPhotos.length+" fotoğraf eklendi.");
 };
 
 function compressImage(file){
- return new Promise(resolve=>{
-  const reader=new FileReader();
-  reader.onload=()=>{
-   const img=new Image();
-   img.onload=()=>{
-    const scale=Math.min(1,1000/img.width);
-    const canvas=document.createElement("canvas");
-    canvas.width=Math.round(img.width*scale);
-    canvas.height=Math.round(img.height*scale);
-    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-    resolve(canvas.toDataURL("image/jpeg",.65));
-   };
-   img.onerror=()=>resolve("");
-   img.src=reader.result;
-  };
-  reader.onerror=()=>resolve("");
-  reader.readAsDataURL(file);
- });
+  return new Promise(resolve=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const scale=Math.min(1,1000/img.width);
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.round(img.width*scale);
+        canvas.height=Math.round(img.height*scale);
+        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL("image/jpeg",.65));
+      };
+      img.onerror=()=>resolve("");
+      img.src=reader.result;
+    };
+    reader.onerror=()=>resolve("");
+    reader.readAsDataURL(file);
+  });
 }
 
-/* SEFER GÖNDERME */
+/* YENİ İŞ / SEFER KAYDETME (GÖRSEL 4) */
 $("tripForm").onsubmit=async e=>{
- e.preventDefault();
- if(!activeDriver)return notify("Şoför girişi yapmalısınız.");
+  e.preventDefault();
+  if(!activeDriver)return notify("Önce giriş yapmalısınız.");
 
- const trip={
-  id:"trip_"+Date.now(),
-  driverId:activeDriver.id,
-  driverName:activeDriver.name,
-  driverGmail:activeDriver.gmail,
-  truckPlate:activeDriver.plate,
-  brand:$("tripBrand").value,
-  model:$("tripModel").value,
-  year:$("tripYear").value,
-  vehiclePlate:$("tripPlate").value.trim().toUpperCase(),
-  vehicleInfo:`${$("tripBrand").value} ${$("tripModel").value} ${$("tripYear").value}`,
-  pickup:$("tripPickup").value.trim(),
-  dropoff:$("tripDropoff").value.trim(),
-  fee:Number($("tripFee").value)||0,
-  photos:[...selectedPhotos],
-  photoData:selectedPhotos[0]||"",
-  date:new Date().toISOString().slice(0,10),
-  createdAt:Date.now()
- };
+  const chosenTruck=$("tripTruckSelect").value || activeDriver.plate;
+  const chosenDate=$("tripDateInput").value || new Date().toISOString().slice(0,10);
+  const jobType=$("tripJobType").value.trim();
+  const client=$("tripClient").value.trim();
+  const unit=$("tripUnit").value;
 
- try{
-  await cloudGet("trips");
-  await cloudSave("trips",[trip,...data.trips]);
-  e.target.reset();
-  selectedPhotos=[];
-  $("photoPreviews").innerHTML="";
-  renderDriver();
-  notify("Sefer ve fotoğraflar yöneticiye gönderildi.");
- }catch(err){notify("Sefer gönderilemedi: "+err.message)}
+  const trip={
+    id:"trip_"+Date.now(),
+    driverId:activeDriver.id,
+    driverName:activeDriver.name,
+    driverGmail:activeDriver.gmail,
+    truckPlate:chosenTruck,
+    jobType,
+    client:client || "Yönetici Onayında",
+    unit,
+    brand:$("tripBrand").value,
+    model:$("tripModel").value,
+    year:$("tripYear").value,
+    vehiclePlate:$("tripPlate").value.trim().toUpperCase(),
+    vehicleInfo:`${$("tripBrand").value} ${$("tripModel").value} ${$("tripYear").value}`,
+    pickup:$("tripPickup").value.trim(),
+    dropoff:$("tripDropoff").value.trim(),
+    fee:Number($("tripFee").value)||0,
+    photos:[...selectedPhotos],
+    photoData:selectedPhotos[0]||"",
+    date:chosenDate,
+    createdAt:Date.now()
+  };
+
+  try{
+    await cloudGet("trips");
+    await cloudSave("trips",[trip,...data.trips]);
+    e.target.reset();
+    selectedPhotos=[];
+    $("photoPreviews").innerHTML="";
+    switchDriverTab("tabHome");
+    renderDriver();
+    notify("İş başarıyla kaydedildi ve yöneticiye iletildi.");
+  }catch(err){notify("Kayıt hatası: "+err.message)}
+};
+
+/* ŞOFÖR GİDER EKLEME (GÖRSEL 3 -> FİNANS KAYITLARINA EKLER) */
+$("driverExpenseForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!activeDriver)return notify("Önce giriş yapmalısınız.");
+
+  const plate=$("expTruckSelect").value || activeDriver.plate;
+  const cat=$("expCategory").value;
+  const date=$("expDate").value;
+  const amount=Number($("expAmount").value)||0;
+  const inv=$("expInvoiceNo").value.trim();
+  const note=$("expNote").value.trim();
+
+  const title=`[${plate}] ${cat}${inv?" (Fiş: "+inv+")":""}${note?" - "+note:""} • (${activeDriver.name})`;
+
+  try{
+    await cloudGet("entries");
+    const item={
+      id:"entry_"+Date.now(),
+      type:"expense",
+      plate,
+      category:cat,
+      driverGmail:activeDriver.gmail,
+      driverName:activeDriver.name,
+      invoiceNo:inv,
+      title,
+      amount,
+      date
+    };
+    await cloudSave("entries",[item,...data.entries]);
+    e.target.reset();
+    $("expDate").value=new Date().toISOString().slice(0,10);
+    renderDriver();
+    notify("Gider kaydedildi.");
+  }catch(err){notify("Gider kaydedilemedi: "+err.message)}
 };
 
 /* FOTOĞRAFLARI GÖSTER */
-function renderPhotos(t){
- const photos=Array.isArray(t.photos)&&t.photos.length?t.photos:(t.photoData?[t.photoData]:[]);
- if(!photos.length)return "";
- return `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-3">${photos.map((p,i)=>`
- <img src="${p}" onclick="showLargePhoto('${safe(t.id)}',${i})" class="w-full h-24 object-cover rounded-xl border border-slate-700 cursor-pointer" alt="Sefer fotoğrafı ${i+1}">`).join("")}</div>`;
+function renderPhotos(t,isLight=false){
+  const photos=Array.isArray(t.photos)&&t.photos.length?t.photos:(t.photoData?[t.photoData]:[]);
+  if(!photos.length)return "";
+  const borderClass=isLight?"border-slate-200":"border-slate-700";
+  return `<div class="grid grid-cols-4 gap-2 mt-2.5">${photos.map((p,i)=>`
+  <img src="${p}" onclick="showLargePhoto('${safe(t.id)}',${i})" class="w-full h-16 object-cover rounded-lg border ${borderClass} cursor-pointer" alt="Fotoğraf ${i+1}">`).join("")}</div>`;
 }
 window.showLargePhoto=function(id,index){
- const t=data.trips.find(x=>x.id===id);
- if(!t)return;
- const photos=t.photos?.length?t.photos:(t.photoData?[t.photoData]:[]);
- if(!photos[index])return;
- const w=window.open("","_blank");
- if(w){
-  const img=w.document.createElement("img");
-  img.src=photos[index];
-  img.style.cssText="max-width:100%;max-height:100vh;object-fit:contain";
-  w.document.body.style.cssText="margin:0;background:#070b14;display:flex;justify-content:center;align-items:center;min-height:100vh";
-  w.document.body.appendChild(img);
- }
+  const t=data.trips.find(x=>x.id===id);
+  if(!t)return;
+  const photos=t.photos?.length?t.photos:(t.photoData?[t.photoData]:[]);
+  if(!photos[index])return;
+  const w=window.open("","_blank");
+  if(w){
+    const img=w.document.createElement("img");
+    img.src=photos[index];
+    img.style.cssText="max-width:100%;max-height:100vh;object-fit:contain";
+    w.document.body.style.cssText="margin:0;background:#070b14;display:flex;justify-content:center;align-items:center;min-height:100vh";
+    w.document.body.appendChild(img);
+  }
 };
 
-/* ŞOFÖR PANELİ */
+/* ŞOFÖR PANELİNİ ÇİZ (GÖRSEL 1, 2, 3, 4 VERİLERİ) */
 function driverJobStatus(job){
- if(job.status==="accepted")return "Kabul Edildi";
- if(job.status==="completed")return "Tamamlandı";
- if(job.status==="rejected")return "Reddedildi";
- return "Yeni İş";
+  if(job.status==="accepted")return "Kabul Edildi";
+  if(job.status==="completed")return "Tamamlandı";
+  if(job.status==="rejected")return "Reddedildi";
+  return "Yeni Görev";
 }
 async function updateJobStatus(id,status){
- try{
-  await cloudGet("jobs");
-  const updated=data.jobs.map(j=>j.id===id?{...j,status,updatedAt:Date.now()}:j);
-  await cloudSave("jobs",updated);
-  renderDriver();
-  if(adminUnlocked)renderAdmin();
-  notify("İş durumu güncellendi.");
- }catch(err){notify("İşlem yapılamadı: "+err.message)}
+  try{
+    await cloudGet("jobs");
+    const updated=data.jobs.map(j=>j.id===id?{...j,status,updatedAt:Date.now()}:j);
+    await cloudSave("jobs",updated);
+    renderDriver();
+    if(adminUnlocked)renderAdmin();
+    notify("Görev durumu güncellendi.");
+  }catch(err){notify("İşlem yapılamadı: "+err.message)}
 }
+
 function renderDriver(){
- if(!activeDriver){
-  $("driverWorkspace").classList.add("hidden");
-  $("driverAuth").classList.remove("hidden");
-  return;
- }
- $("driverAuth").classList.add("hidden");
- $("driverWorkspace").classList.remove("hidden");
- $("driverWelcome").textContent=activeDriver.name+" • "+activeDriver.plate;
+  if(!activeDriver){
+    $("driverWorkspace").classList.add("hidden");
+    $("driverAuth").classList.remove("hidden");
+    return;
+  }
+  $("driverAuth").classList.add("hidden");
+  $("driverWorkspace").classList.remove("hidden");
 
- const jobs=data.jobs.filter(j=>j.driverId===activeDriver.id||j.driverGmail===activeDriver.gmail)
- .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  // Görsel 1 Başlık: "Merhaba, ZEKİ ŞAHİN"
+  $("driverWelcome").textContent="Merhaba, "+activeDriver.name.toUpperCase();
 
- $("driverJobs").innerHTML=jobs.length?jobs.map(j=>`
-  <div class="card space-y-2">
-   <div class="flex flex-wrap justify-between gap-2"><b class="text-amber-300">${safe(j.vehicle||"Çekici Görevi")}</b><span class="text-xs rounded-full px-2 py-1 bg-slate-800">${safe(driverJobStatus(j))}</span></div>
-   <p class="text-sm">📍 Alınacak yer: <b>${safe(j.pickup)}</b></p>
-   <p class="text-sm">🏁 Bırakılacak yer: <b>${safe(j.dropoff)}</b></p>
-   <p class="text-xs text-slate-400">Tarih: ${safe(j.date||"-")}</p>
-   ${j.note?`<p class="text-sm text-slate-300">${safe(j.note)}</p>`:""}
-   ${j.status==="pending"?`<div class="flex gap-2 pt-2"><button class="btn btn-green" onclick="updateJobStatus('${safe(j.id)}','accepted')">İşi Kabul Et</button><button class="btn btn-red" onclick="updateJobStatus('${safe(j.id)}','rejected')">Reddet</button></div>`:""}
-   ${j.status==="accepted"?`<button class="btn btn-cyan mt-2" onclick="updateJobStatus('${safe(j.id)}','completed')">İşi Tamamlandı Olarak İşaretle</button>`:""}
-  </div>`).join(""):'<p class="text-sm text-slate-400">Henüz size gönderilmiş bir iş bulunmuyor.</p>';
+  // Profil Formu Alanlarını Doldur (Görsel 2)
+  if(document.activeElement!==$("profName"))$("profName").value=activeDriver.name;
+  if(document.activeElement!==$("profPlate"))$("profPlate").value=activeDriver.plate;
+  if(document.activeElement!==$("profEmail"))$("profEmail").value=activeDriver.gmail;
 
- const trips=data.trips.filter(t=>t.driverGmail===activeDriver.gmail);
- $("myTrips").innerHTML=trips.length?trips.map(t=>`
-  <div class="card">
-   <div class="flex flex-wrap justify-between gap-2"><b>${safe(t.vehicleInfo)}</b><b class="text-emerald-400">${money(t.fee)}</b></div>
-   <p class="text-xs text-slate-300 mt-2">${safe(t.pickup)} → ${safe(t.dropoff)}</p>
-   <p class="text-xs text-slate-500 mt-1">${safe(t.date)}</p>
-   ${renderPhotos(t)}
-  </div>`).join(""):'<p class="text-sm text-slate-400">Henüz sefer göndermediniz.</p>';
+  // Yöneticiden Gelen İşler
+  const jobs=data.jobs.filter(j=>j.driverId===activeDriver.id||j.driverGmail===activeDriver.gmail)
+    .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  $("assignedJobsWrapper").classList.toggle("hidden", jobs.length===0);
+  $("driverJobs").innerHTML=jobs.map(j=>`
+    <div class="app-card p-3.5 border-l-4 border-l-amber-500 space-y-1.5">
+      <div class="flex justify-between items-center">
+        <b class="text-sm text-slate-900">${safe(j.vehicle||"Çekici Görevi")}</b>
+        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${safe(driverJobStatus(j))}</span>
+      </div>
+      <p class="text-xs text-slate-600">📍 <b>${safe(j.pickup)}</b> → <b>${safe(j.dropoff)}</b></p>
+      ${j.note?`<p class="text-xs text-slate-500">${safe(j.note)}</p>`:""}
+      ${j.status==="pending"?`<div class="flex gap-2 pt-1.5"><button class="btn-primary-blue py-1.5 px-3 text-xs" onclick="updateJobStatus('${safe(j.id)}','accepted')">Kabul Et</button><button class="btn-outline-light py-1.5 px-3 text-xs text-rose-600" onclick="updateJobStatus('${safe(j.id)}','rejected')">Reddet</button></div>`:""}
+      ${j.status==="accepted"?`<button class="btn-primary-blue py-1.5 px-3 text-xs mt-1 bg-emerald-600" onclick="updateJobStatus('${safe(j.id)}','completed')">Tamamlandı İşaretle</button>`:""}
+    </div>`).join("");
+
+  // Görsel 1: Araçlarım Kartları (Plaka Rozeti + Bu ay X iş · Tutar ₺ + İş Ekle / Gider Ekle)
+  const vehicles=getAvailableVehicles();
+  const currentYM=new Date().toISOString().slice(0,7); // YYYY-MM
+  $("myVehiclesList").innerHTML=vehicles.map(v=>{
+    const monthTrips=data.trips.filter(t=>{
+      const tPlate=String(t.truckPlate||"").toUpperCase().replace(/\s+/g,"");
+      return tPlate===v.plate && String(t.date||"").startsWith(currentYM);
+    });
+    const monthTotal=monthTrips.reduce((sum,t)=>sum+(Number(t.fee)||0),0);
+    return `
+      <div class="app-subcard p-3.5 space-y-3">
+        <div class="flex items-center gap-3">
+          <span class="plate-badge shrink-0">${safe(v.plate)}</span>
+          <div class="min-w-0">
+            <div class="font-bold text-slate-800 text-sm truncate">${safe(v.title)}</div>
+            <div class="text-xs text-slate-500 mt-0.5">Bu ay ${monthTrips.length} iş · ${money(monthTotal)}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openNewJobForm('${safe(v.plate)}')" class="btn-mini">İş Ekle</button>
+          <button type="button" onclick="openNewExpenseForm('${safe(v.plate)}')" class="btn-mini">Gider Ekle</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  // Görsel 1 Alt Kısım: Son İşlerim
+  const trips=data.trips.filter(t=>t.driverGmail===activeDriver.gmail)
+    .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  $("myTripsCount").textContent=trips.length+" iş";
+  $("myTrips").innerHTML=trips.length?trips.slice(0,15).map(t=>`
+    <div class="app-subcard p-3">
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <span class="text-[11px] font-bold text-[#0b5ed7] bg-blue-50 px-2 py-0.5 rounded">${safe(t.truckPlate||activeDriver.plate)}</span>
+          <div class="font-bold text-slate-800 text-sm mt-1">${safe(t.vehicleInfo||t.jobType||"Çekici İşi")} ${t.vehiclePlate?"("+safe(t.vehiclePlate)+")":""}</div>
+        </div>
+        <div class="font-extrabold text-slate-900 text-sm">${money(t.fee)}</div>
+      </div>
+      <p class="text-xs text-slate-600 mt-1.5">${safe(t.pickup)} → ${safe(t.dropoff)}</p>
+      <div class="flex justify-between items-center mt-1.5 text-[11px] text-slate-400">
+        <span>${safe(t.client||"Yönetici Onayında")}</span>
+        <span>${safe(t.date)}</span>
+      </div>
+      ${renderPhotos(t,true)}
+    </div>`).join(""):'<p class="text-xs text-slate-400 text-center py-3">Henüz iş kaydı bulunmuyor.</p>';
+
+  // Şoför Gider Listesi (Sekme 3 Altı)
+  const myExpenses=data.entries.filter(e=>e.type==="expense" && (e.driverGmail===activeDriver.gmail || String(e.title).includes(activeDriver.name)));
+  $("driverExpenseList").innerHTML=myExpenses.length?myExpenses.slice(0,10).map(x=>`
+    <div class="app-subcard p-3 flex justify-between items-center gap-2">
+      <div class="min-w-0">
+        <div class="font-semibold text-slate-800 text-xs truncate">${safe(x.category||x.title)}</div>
+        <div class="text-[11px] text-slate-400">${safe(x.plate||"")} • ${safe(x.date)}</div>
+      </div>
+      <div class="font-bold text-rose-600 text-sm shrink-0">-${money(x.amount)}</div>
+    </div>`).join(""):'<p class="text-xs text-slate-400 text-center py-2">Henüz gider kaydı yok.</p>';
 }
 
-/* GPS - ŞOFÖR KONUM TAKİBİ */
+/* =========================================================
+   GPS - ŞOFÖR KONUM TAKİBİ (KORUNDU)
+========================================================= */
 const LOCATION_NODE=K.locations;
 let driverWatchId=null;
 let lastLocationSent=0;
@@ -617,497 +1348,433 @@ let vehicleMap=null;
 const vehicleMarkers={};
 
 function setGpsStatus(message,isError=false){
- const el=$("gpsStatus");
- if(el){el.textContent=message;el.className="text-xs mt-1 "+(isError?"text-rose-400":"text-emerald-400")}
+  const el=$("gpsStatus");
+  if(el){el.textContent=message;el.className="text-[11px] font-medium mt-2.5 "+(isError?"text-rose-600":"text-emerald-600")}
 }
 async function saveDriverLocation(position){
- if(!activeDriver)return;
- const now=Date.now();
- if(now-lastLocationSent<10000)return;
- lastLocationSent=now;
- const coords=position.coords;
- const location={
-  driverId:activeDriver.id,driverName:activeDriver.name,gmail:activeDriver.gmail,plate:activeDriver.plate,
-  latitude:coords.latitude,longitude:coords.longitude,accuracy:coords.accuracy,
-  speed:coords.speed,heading:coords.heading,updatedAt:now,online:true
- };
- try{
-  const response=await fetch(`${DB}/${LOCATION_NODE}/${encodeURIComponent(activeDriver.id)}.json`,{
-   method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(location)
-  });
-  if(!response.ok)throw new Error("Firebase HTTP "+response.status);
-  setGpsStatus("● Konum paylaşımı aktif • Son gönderim: "+new Date(now).toLocaleTimeString("tr-TR"));
- }catch(error){
-  console.warn("GPS Firebase hatası:",error);
-  setGpsStatus("Konum Firebase'e gönderilemedi.",true);
- }
+  if(!activeDriver)return;
+  const now=Date.now();
+  if(now-lastLocationSent<10000)return;
+  lastLocationSent=now;
+  const coords=position.coords;
+  const location={
+    driverId:activeDriver.id,driverName:activeDriver.name,gmail:activeDriver.gmail,plate:activeDriver.plate,
+    latitude:coords.latitude,longitude:coords.longitude,accuracy:coords.accuracy,
+    speed:coords.speed,heading:coords.heading,updatedAt:now,online:true
+  };
+  try{
+    const response=await fetch(`${DB}/${LOCATION_NODE}/${encodeURIComponent(activeDriver.id)}.json`,{
+      method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(location)
+    });
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    setGpsStatus("● Canlı konum aktif • "+new Date(now).toLocaleTimeString("tr-TR"));
+  }catch(error){
+    setGpsStatus("Konum sunucuya iletilemedi.",true);
+  }
 }
 function startDriverTracking(){
- if(!activeDriver)return;
- if(!window.isSecureContext){
-  setGpsStatus("GPS için HTTPS bağlantısı gerekiyor.",true);
-  notify("Konum takibi için site HTTPS üzerinden açılmalıdır.");
-  return;
- }
- if(!navigator.geolocation){
-  setGpsStatus("Bu cihazda konum özelliği desteklenmiyor.",true);
-  notify("Cihazınız konum özelliğini desteklemiyor.");
-  return;
- }
- if(driverWatchId!==null)navigator.geolocation.clearWatch(driverWatchId);
- lastLocationSent=0;
- setGpsStatus("Konum izni bekleniyor...");
- driverWatchId=navigator.geolocation.watchPosition(
-  position=>saveDriverLocation(position),
-  error=>{
-   let message="Konum alınamadı.";
-   if(error.code===1)message="Konum izni verilmedi. Tarayıcı ayarlarından izin verin.";
-   else if(error.code===2)message="GPS konumu belirlenemedi. Konum servislerini kontrol edin.";
-   else if(error.code===3)message="Konum isteği zaman aşımına uğradı.";
-   setGpsStatus(message,true);
-   console.warn("GPS:",error.message);
-  },
-  {enableHighAccuracy:true,maximumAge:5000,timeout:20000}
- );
+  if(!activeDriver)return;
+  if(!navigator.geolocation){
+    setGpsStatus("Cihaz konum desteklemiyor.",true);
+    return;
+  }
+  if(driverWatchId!==null)navigator.geolocation.clearWatch(driverWatchId);
+  lastLocationSent=0;
+  setGpsStatus("Konum izni kontrol ediliyor...");
+  driverWatchId=navigator.geolocation.watchPosition(
+    position=>saveDriverLocation(position),
+    error=>{
+      setGpsStatus("Konum izni kapalı veya GPS bulunamadı.",true);
+    },
+    {enableHighAccuracy:true,maximumAge:5000,timeout:20000}
+  );
 }
 async function stopDriverTracking(){
- if(driverWatchId!==null){
-  navigator.geolocation.clearWatch(driverWatchId);
-  driverWatchId=null;
- }
- if(!activeDriver)return;
- try{
-  await fetch(`${DB}/${LOCATION_NODE}/${encodeURIComponent(activeDriver.id)}.json`,{
-   method:"PATCH",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({online:false,stoppedAt:Date.now(),updatedAt:Date.now()})
-  });
- }catch(error){console.warn("GPS durdurma kaydı gönderilemedi:",error)}
- setGpsStatus("Konum paylaşımı durduruldu.");
+  if(driverWatchId!==null){
+    navigator.geolocation.clearWatch(driverWatchId);
+    driverWatchId=null;
+  }
+  if(!activeDriver)return;
+  try{
+    await fetch(`${DB}/${LOCATION_NODE}/${encodeURIComponent(activeDriver.id)}.json`,{
+      method:"PATCH",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({online:false,stoppedAt:Date.now(),updatedAt:Date.now()})
+    });
+  }catch(e){}
 }
 
-/* GPS - YÖNETİCİ CANLI HARİTASI */
+/* =========================================================
+   GPS - YÖNETİCİ CANLI HARİTASI (KORUNDU)
+========================================================= */
 function initVehicleMap(){
- if(vehicleMap)return;
- if(!window.L){notify("Harita yüklenemedi. İnternet bağlantısını kontrol edin.");return}
- const mapElement=$("vehicleMap");
- if(!mapElement)return;
- vehicleMap=L.map(mapElement).setView([39,35],6);
- L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
-  attribution:'&copy; OpenStreetMap katkıcıları',maxZoom:19
- }).addTo(vehicleMap);
+  if(vehicleMap || !window.L)return;
+  const mapElement=$("vehicleMap");
+  if(!mapElement)return;
+  vehicleMap=L.map(mapElement).setView([41.05,28.9],9);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    attribution:'&copy; OpenStreetMap',maxZoom:19
+  }).addTo(vehicleMap);
 }
 async function refreshVehicleLocations(){
- if(!adminUnlocked)return;
- try{
-  const response=await fetch(`${DB}/${LOCATION_NODE}.json`,{cache:"no-store"});
-  if(!response.ok)throw new Error("Konumlar okunamadı. HTTP "+response.status);
-  const raw=await response.json();
-  const locations=raw&&typeof raw==="object"?Object.values(raw):[];
-  initVehicleMap();
-  if(!vehicleMap)return;
-  const now=Date.now();
-  const valid=locations.filter(x=>x&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude)));
-  const list=$("vehicleLocationList");
-  list.innerHTML=valid.length?valid.map(x=>{
-   const online=x.online===true&&now-(Number(x.updatedAt)||0)<90000;
-   return `<div class="card">
-    <div class="flex justify-between items-center gap-2"><b>${safe(x.driverName||"Şoför")}</b>
-    <span class="${online?"text-emerald-400":"text-rose-400"} text-xs font-bold">${online?"● ÇEVRİM İÇİ":"● ÇEVRİM DIŞI"}</span></div>
-    <p class="text-xs text-slate-400 mt-1">Plaka: ${safe(x.plate||"-")}</p>
-    <p class="text-xs text-slate-400">Son güncelleme: ${x.updatedAt?new Date(x.updatedAt).toLocaleString("tr-TR"):"Bilinmiyor"}</p>
-    <p class="text-xs text-slate-400">GPS hassasiyeti: ${Math.round(Number(x.accuracy)||0)} metre</p>
-    <button class="btn btn-dark mt-2" onclick="focusVehicle('${safe(x.driverId)}')">Haritada Göster</button>
-   </div>`;
-  }).join(""):'<p class="text-sm text-slate-400">Henüz konum paylaşan araç yok.</p>';
+  if(!adminUnlocked)return;
+  try{
+    const response=await fetch(`${DB}/${LOCATION_NODE}.json`,{cache:"no-store"});
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    const raw=await response.json();
+    const locations=raw&&typeof raw==="object"?Object.values(raw):[];
+    initVehicleMap();
+    if(!vehicleMap)return;
+    const now=Date.now();
+    const valid=locations.filter(x=>x&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude)));
+    const list=$("vehicleLocationList");
+    list.innerHTML=valid.length?valid.map(x=>{
+      const online=x.online===true&&now-(Number(x.updatedAt)||0)<90000;
+      return `<div class="card">
+        <div class="flex justify-between items-center gap-2"><b>${safe(x.driverName||"Şoför")}</b>
+        <span class="${online?"text-emerald-400":"text-rose-400"} text-xs font-bold">${online?"● ÇEVRİM İÇİ":"● ÇEVRİM DIŞI"}</span></div>
+        <p class="text-xs text-slate-400 mt-1">Plaka: ${safe(x.plate||"-")}</p>
+        <p class="text-xs text-slate-400">Son güncelleme: ${x.updatedAt?new Date(x.updatedAt).toLocaleString("tr-TR"):"-"}</p>
+        <button class="btn btn-dark mt-2" onclick="focusVehicle('${safe(x.driverId)}')">Haritada Göster</button>
+      </div>`;
+    }).join(""):'<p class="text-sm text-slate-400">Henüz konum paylaşan araç yok.</p>';
 
-  const currentIds=new Set();
-  valid.forEach(x=>{
-   const id=String(x.driverId||"");
-   if(!id)return;
-   currentIds.add(id);
-   const lat=Number(x.latitude),lng=Number(x.longitude);
-   const online=x.online===true&&now-(Number(x.updatedAt)||0)<90000;
-   const popup=`<b>${safe(x.driverName||"Şoför")}</b><br>Plaka: ${safe(x.plate||"-")}<br>Durum: ${online?"Çevrim içi":"Çevrim dışı"}<br>Son güncelleme: ${x.updatedAt?new Date(x.updatedAt).toLocaleString("tr-TR"):"-"}`;
-   if(vehicleMarkers[id]){
-    vehicleMarkers[id].setLatLng([lat,lng]);
-    vehicleMarkers[id].setPopupContent(popup);
-   }else{
-    vehicleMarkers[id]=L.marker([lat,lng]).addTo(vehicleMap).bindPopup(popup);
-   }
-  });
-  Object.keys(vehicleMarkers).forEach(id=>{
-   if(!currentIds.has(id)){vehicleMap.removeLayer(vehicleMarkers[id]);delete vehicleMarkers[id]}
-  });
- }catch(error){
-  console.warn("Araç konumları:",error);
-  $("vehicleLocationList").innerHTML='<p class="text-sm text-rose-400">Konumlar alınamadı. Firebase bağlantı ve erişim kurallarını kontrol edin.</p>';
- }
+    const currentIds=new Set();
+    valid.forEach(x=>{
+      const id=String(x.driverId||"");
+      if(!id)return;
+      currentIds.add(id);
+      const lat=Number(x.latitude),lng=Number(x.longitude);
+      const online=x.online===true&&now-(Number(x.updatedAt)||0)<90000;
+      const popup=`<b>${safe(x.driverName||"Şoför")}</b><br>Plaka: ${safe(x.plate||"-")}<br>Durum: ${online?"Çevrim içi":"Çevrim dışı"}`;
+      if(vehicleMarkers[id]){
+        vehicleMarkers[id].setLatLng([lat,lng]);
+        vehicleMarkers[id].setPopupContent(popup);
+      }else{
+        vehicleMarkers[id]=L.marker([lat,lng]).addTo(vehicleMap).bindPopup(popup);
+      }
+    });
+    Object.keys(vehicleMarkers).forEach(id=>{
+      if(!currentIds.has(id)){vehicleMap.removeLayer(vehicleMarkers[id]);delete vehicleMarkers[id]}
+    });
+  }catch(error){}
 }
 window.focusVehicle=function(id){
- const marker=vehicleMarkers[id];
- if(marker&&vehicleMap){vehicleMap.setView(marker.getLatLng(),16);marker.openPopup()}
+  const marker=vehicleMarkers[id];
+  if(marker&&vehicleMap){vehicleMap.setView(marker.getLatLng(),16);marker.openPopup()}
 };
 $("refreshLocationsBtn").onclick=refreshVehicleLocations;
 function startLocationRefresh(){
- if(locationRefreshTimer)clearInterval(locationRefreshTimer);
- refreshVehicleLocations();
- locationRefreshTimer=setInterval(()=>{
-  if(adminUnlocked&&!document.hidden)refreshVehicleLocations();
- },5000);
+  if(locationRefreshTimer)clearInterval(locationRefreshTimer);
+  refreshVehicleLocations();
+  locationRefreshTimer=setInterval(()=>{
+    if(adminUnlocked&&!document.hidden)refreshVehicleLocations();
+  },5000);
 }
 function stopLocationRefresh(){
- if(locationRefreshTimer){clearInterval(locationRefreshTimer);locationRefreshTimer=null}
+  if(locationRefreshTimer){clearInterval(locationRefreshTimer);locationRefreshTimer=null}
 }
 
-/* YÖNETİCİ GİRİŞİ */
+/* =========================================================
+   YÖNETİCİ PANELİ İŞLEMLERİ (KORUNDU)
+========================================================= */
 $("adminLoginForm").onsubmit=async e=>{
- e.preventDefault();
- try{
-  await cloudGet("admins");
-  const password=$("adminLoginPassword").value;
-  if(!data.admins.some(a=>a.password===password)){
-   notify("Yönetici şifresi hatalı.");
-   return;
-  }
-  adminUnlocked=true;
-  $("adminLoginPassword").value="";
-  $("adminLoginBox").classList.add("hidden");
-  $("adminDashboard").classList.remove("hidden");
-  renderAdmin();
-  startLocationRefresh();
-  setTimeout(()=>vehicleMap&&vehicleMap.invalidateSize(),150);
-  unlockNotificationSound();
-  enableTripNotifications();
-  notify("Yönetici paneli açıldı.");
- }catch(err){notify("Yönetici bilgileri alınamadı: "+err.message)}
+  e.preventDefault();
+  try{
+    await cloudGet("admins");
+    const password=$("adminLoginPassword").value;
+    if(!data.admins.some(a=>a.password===password))return notify("Yönetici şifresi hatalı.");
+    adminUnlocked=true;
+    $("adminLoginPassword").value="";
+    $("adminLoginBox").classList.add("hidden");
+    $("adminDashboard").classList.remove("hidden");
+    renderAdmin();
+    startLocationRefresh();
+    setTimeout(()=>vehicleMap&&vehicleMap.invalidateSize(),150);
+    unlockNotificationSound();
+    enableTripNotifications();
+    notify("Yönetici paneli açıldı.");
+  }catch(err){notify("Yönetici bilgileri alınamadı: "+err.message)}
 };
 $("adminLogout").onclick=()=>{
- adminUnlocked=false;
- stopLocationRefresh();
- $("adminDashboard").classList.add("hidden");
- $("adminLoginBox").classList.remove("hidden");
- notify("Yönetici paneli kilitlendi.");
+  adminUnlocked=false;
+  stopLocationRefresh();
+  $("adminDashboard").classList.add("hidden");
+  $("adminLoginBox").classList.remove("hidden");
+  notify("Yönetici paneli kilitlendi.");
 };
 
-/* YÖNETİCİ ŞİFRE DEĞİŞTİRME */
 $("changeAdminPasswordForm").onsubmit=async e=>{
- e.preventDefault();
- const oldPass=$("oldAdminPassword").value;
- const newPass=$("newAdminPassword").value;
- const repeat=$("repeatAdminPassword").value;
- if(newPass.length<4)return notify("Yeni şifre en az 4 karakter olmalı.");
- if(newPass!==repeat)return notify("Yeni şifreler birbiriyle aynı değil.");
- try{
-  await cloudGet("admins");
-  const index=data.admins.findIndex(a=>a.password===oldPass);
-  if(index<0)return notify("Mevcut şifre yanlış.");
-  const updated=data.admins.map((a,i)=>i===index?{...a,password:newPass,updatedAt:Date.now()}:a);
-  await cloudSave("admins",updated);
-  e.target.reset();
-  notify("Yönetici şifresi başarıyla değiştirildi.");
- }catch(err){notify("Şifre değiştirilemedi: "+err.message)}
+  e.preventDefault();
+  const oldPass=$("oldAdminPassword").value;
+  const newPass=$("newAdminPassword").value;
+  const repeat=$("repeatAdminPassword").value;
+  if(newPass.length<4)return notify("Yeni şifre en az 4 karakter olmalı.");
+  if(newPass!==repeat)return notify("Yeni şifreler aynı değil.");
+  try{
+    await cloudGet("admins");
+    const index=data.admins.findIndex(a=>a.password===oldPass);
+    if(index<0)return notify("Mevcut şifre yanlış.");
+    const updated=data.admins.map((a,i)=>i===index?{...a,password:newPass,updatedAt:Date.now()}:a);
+    await cloudSave("admins",updated);
+    e.target.reset();
+    notify("Yönetici şifresi değiştirildi.");
+  }catch(err){notify(err.message)}
 };
 
-/* ŞOFÖRE İŞ GÖNDERME */
 $("assignJobForm").onsubmit=async e=>{
- e.preventDefault();
- const driver=data.drivers.find(d=>d.id===$("assignDriver").value);
- if(!driver)return notify("Önce bir şoför seçin.");
-
- const job={
-  id:"job_"+Date.now(),
-  driverId:driver.id,
-  driverGmail:driver.gmail,
-  driverName:driver.name,
-  vehicle:$("jobVehicle").value.trim(),
-  pickup:$("jobPickup").value.trim(),
-  dropoff:$("jobDropoff").value.trim(),
-  date:$("jobDate").value,
-  note:$("jobNote").value.trim(),
-  status:"pending",
-  createdAt:Date.now()
- };
-
- try{
-  await cloudGet("jobs");
-  await cloudSave("jobs",[job,...data.jobs]);
-  e.target.reset();
-  renderAdmin();
-  notify(driver.name+" isimli şoföre iş gönderildi.");
- }catch(err){notify("İş gönderilemedi: "+err.message)}
+  e.preventDefault();
+  const driver=data.drivers.find(d=>d.id===$("assignDriver").value);
+  if(!driver)return notify("Önce bir şoför seçin.");
+  const job={
+    id:"job_"+Date.now(),
+    driverId:driver.id,
+    driverGmail:driver.gmail,
+    driverName:driver.name,
+    vehicle:$("jobVehicle").value.trim(),
+    pickup:$("jobPickup").value.trim(),
+    dropoff:$("jobDropoff").value.trim(),
+    date:$("jobDate").value,
+    note:$("jobNote").value.trim(),
+    status:"pending",
+    createdAt:Date.now()
+  };
+  try{
+    await cloudGet("jobs");
+    await cloudSave("jobs",[job,...data.jobs]);
+    e.target.reset();
+    renderAdmin();
+    notify(driver.name+" isimli şoföre iş gönderildi.");
+  }catch(err){notify(err.message)}
 };
+
 async function deleteJob(id){
- if(!confirm("Bu iş kaydını silmek istiyor musunuz?"))return;
- try{
+  if(!confirm("Bu iş kaydını silmek istiyor musunuz?"))return;
   await cloudGet("jobs");
   await cloudSave("jobs",data.jobs.filter(j=>j.id!==id));
   renderAdmin();
-  notify("İş silindi.");
- }catch(err){notify(err.message)}
 }
-
-/* ŞOFÖR ONAYLARI */
 async function changeDriverStatus(id,status){
- try{
   await cloudGet("drivers");
-  const list=data.drivers.map(d=>d.id===id?{...d,status,updatedAt:Date.now()}:d);
-  await cloudSave("drivers",list);
+  await cloudSave("drivers",data.drivers.map(d=>d.id===id?{...d,status,updatedAt:Date.now()}:d));
   renderAdmin();
   notify("Şoför durumu güncellendi.");
- }catch(err){notify(err.message)}
 }
 async function deleteDriver(id){
- if(!confirm("Şoför hesabını silmek istiyor musunuz?"))return;
- try{
+  if(!confirm("Şoför hesabını silmek istiyor musunuz?"))return;
   await cloudGet("drivers");
   await cloudSave("drivers",data.drivers.filter(d=>d.id!==id));
   renderAdmin();
-  notify("Şoför silindi.");
- }catch(err){notify(err.message)}
 }
-
-/* SEFER SİLME */
 async function deleteTrip(id){
- if(!confirm("Sefer kaydı silinsin mi?"))return;
- try{
+  if(!confirm("Sefer kaydı silinsin mi?"))return;
   await cloudGet("trips");
   await cloudSave("trips",data.trips.filter(t=>t.id!==id));
   renderAdmin();
-  notify("Sefer silindi.");
- }catch(err){notify(err.message)}
 }
 
-/* PERSONEL */
 $("staffForm").onsubmit=async e=>{
- e.preventDefault();
- const person={
-  id:"staff_"+Date.now(),
-  name:$("staffName").value.trim(),
-  plate:$("staffPlate").value.trim().toUpperCase(),
-  startDate:$("staffDate").value,
-  salary:Number($("staffSalary").value)||0,
-  insurance:Number($("staffInsurance").value)||0
- };
- try{
+  e.preventDefault();
+  const person={
+    id:"staff_"+Date.now(),
+    name:$("staffName").value.trim(),
+    plate:$("staffPlate").value.trim().toUpperCase().replace(/\s+/g,""),
+    startDate:$("staffDate").value,
+    salary:Number($("staffSalary").value)||0,
+    insurance:Number($("staffInsurance").value)||0
+  };
   await cloudGet("staff");
   await cloudSave("staff",[person,...data.staff]);
   e.target.reset();
   renderAdmin();
-  notify("Personel eklendi.");
- }catch(err){notify(err.message)}
+  renderDriver();
+  notify("Araç / Personel eklendi.");
 };
 async function deleteStaff(id){
- if(!confirm("Personel silinsin mi?"))return;
- try{
+  if(!confirm("Kayıt silinsin mi?"))return;
   await cloudGet("staff");
   await cloudSave("staff",data.staff.filter(s=>s.id!==id));
   renderAdmin();
-  notify("Personel silindi.");
- }catch(err){notify(err.message)}
+  renderDriver();
 }
 
-/* FİNANS */
 async function addFinance(type,title,amount,date){
- await cloudGet("entries");
- const item={id:"entry_"+Date.now(),type,title,amount:Number(amount),date};
- await cloudSave("entries",[item,...data.entries]);
+  await cloudGet("entries");
+  const item={id:"entry_"+Date.now(),type,title,amount:Number(amount),date};
+  await cloudSave("entries",[item,...data.entries]);
 }
 $("financeForm").onsubmit=async e=>{
- e.preventDefault();
- try{
+  e.preventDefault();
   await addFinance($("financeType").value,$("financeTitle").value.trim(),$("financeAmount").value,$("financeDate").value);
   e.target.reset();
   $("financeDate").value=new Date().toISOString().slice(0,10);
   renderAdmin();
   notify("Finans kaydı eklendi.");
- }catch(err){notify(err.message)}
 };
 async function deleteFinance(id){
- if(!confirm("Finans kaydı silinsin mi?"))return;
- try{
+  if(!confirm("Finans kaydı silinsin mi?"))return;
   await cloudGet("entries");
   await cloudSave("entries",data.entries.filter(x=>x.id!==id));
   renderAdmin();
-  notify("Kayıt silindi.");
- }catch(err){notify(err.message)}
 }
 async function salaryPayment(id,kind){
- const s=data.staff.find(x=>x.id===id);
- if(!s)return;
- const amount=kind==="salary"?s.salary:s.insurance;
- if(!(amount>0))return notify("Ödeme tutarı sıfırdan büyük olmalı.");
- try{
+  const s=data.staff.find(x=>x.id===id);
+  if(!s)return;
+  const amount=kind==="salary"?s.salary:s.insurance;
+  if(!(amount>0))return notify("Ödeme tutarı sıfırdan büyük olmalı.");
   await addFinance("expense",s.name+" - "+(kind==="salary"?"Maaş Ödemesi":"Sigorta Ödemesi"),amount,new Date().toISOString().slice(0,10));
   renderAdmin();
   notify("Ödeme gider listesine eklendi.");
- }catch(err){notify(err.message)}
 }
 
-/* YÖNETİCİ HESAPLARI */
 $("addAdminForm").onsubmit=async e=>{
- e.preventDefault();
- const item={id:"adm_"+Date.now(),name:$("newAdminName").value.trim(),password:$("newAdminPass").value};
- try{
+  e.preventDefault();
+  const item={id:"adm_"+Date.now(),name:$("newAdminName").value.trim(),password:$("newAdminPass").value};
   await cloudGet("admins");
   await cloudSave("admins",[...data.admins,item]);
   e.target.reset();
   renderAdmin();
-  notify("Yönetici hesabı eklendi.");
- }catch(err){notify(err.message)}
+  notify("Yönetici eklendi.");
 };
 async function deleteAdmin(id){
- if(data.admins.length<=1)return notify("En az bir yönetici hesabı kalmalı.");
- if(!confirm("Yönetici hesabı silinsin mi?"))return;
- try{
+  if(data.admins.length<=1)return notify("En az bir yönetici kalmalı.");
+  if(!confirm("Yönetici silinsin mi?"))return;
   await cloudGet("admins");
   await cloudSave("admins",data.admins.filter(a=>a.id!==id));
   renderAdmin();
-  notify("Yönetici hesabı silindi.");
- }catch(err){notify(err.message)}
 }
 
-/* YÖNETİCİ PANELİNİ ÇİZ */
 function renderAdmin(){
- if(!adminUnlocked)return;
- $("adminLoginBox").classList.add("hidden");
- $("adminDashboard").classList.remove("hidden");
+  if(!adminUnlocked)return;
+  $("adminLoginBox").classList.add("hidden");
+  $("adminDashboard").classList.remove("hidden");
 
- const approved=data.drivers.filter(d=>d.status==="approved");
- $("assignDriver").innerHTML='<option value="">Şoför seçin</option>'+approved.map(d=>`<option value="${safe(d.id)}">${safe(d.name)} - ${safe(d.plate)}</option>`).join("");
+  const approved=data.drivers.filter(d=>d.status==="approved");
+  $("assignDriver").innerHTML='<option value="">Şoför seçin</option>'+approved.map(d=>`<option value="${safe(d.id)}">${safe(d.name)} - ${safe(d.plate)}</option>`).join("");
 
- $("adminDrivers").innerHTML=data.drivers.length?data.drivers.map(d=>`
-  <div class="card flex flex-wrap items-center justify-between gap-3">
-   <div><b>${safe(d.name)}</b><p class="text-xs text-slate-400">${safe(d.gmail)} • ${safe(d.plate)}</p>
-   <span class="text-xs ${d.status==="approved"?"text-emerald-400":"text-amber-300"}">${d.status==="approved"?"Onaylı":"Onay Bekliyor"}</span></div>
-   <div class="flex flex-wrap gap-2">
-    ${d.status!=="approved"?`<button class="btn btn-green" onclick="changeDriverStatus('${safe(d.id)}','approved')">Onayla</button>`:`<button class="btn btn-dark" onclick="changeDriverStatus('${safe(d.id)}','pending')">Onayı Kaldır</button>`}
-    <button class="btn btn-red" onclick="deleteDriver('${safe(d.id)}')">Sil</button>
-   </div>
-  </div>`).join(""):'<p class="text-sm text-slate-400">Kayıtlı şoför yok.</p>';
+  $("adminDrivers").innerHTML=data.drivers.length?data.drivers.map(d=>`
+    <div class="card flex flex-wrap items-center justify-between gap-3">
+      <div><b>${safe(d.name)}</b><p class="text-xs text-slate-400">${safe(d.gmail)} • ${safe(d.plate)}</p>
+      <span class="text-xs ${d.status==="approved"?"text-emerald-400":"text-amber-300"}">${d.status==="approved"?"Onaylı":"Onay Bekliyor"}</span></div>
+      <div class="flex flex-wrap gap-2">
+        ${d.status!=="approved"?`<button class="btn btn-green" onclick="changeDriverStatus('${safe(d.id)}','approved')">Onayla</button>`:`<button class="btn btn-dark" onclick="changeDriverStatus('${safe(d.id)}','pending')">Onayı Kaldır</button>`}
+        <button class="btn btn-red" onclick="deleteDriver('${safe(d.id)}')">Sil</button>
+      </div>
+    </div>`).join(""):'<p class="text-sm text-slate-400">Kayıtlı şoför yok.</p>';
 
- $("adminJobs").innerHTML=data.jobs.length?data.jobs.map(j=>`
-  <div class="card">
-   <div class="flex flex-wrap justify-between gap-2"><b>${safe(j.driverName)}</b><span class="text-xs text-amber-300">${safe(j.status==="pending"?"Bekliyor":j.status==="accepted"?"Kabul Edildi":j.status==="completed"?"Tamamlandı":"Reddedildi")}</span></div>
-   <p class="text-xs mt-2">📍 ${safe(j.pickup)} → ${safe(j.dropoff)}</p>
-   <p class="text-xs text-slate-400 mt-1">${safe(j.vehicle)} • ${safe(j.date)}</p>
-   ${j.note?`<p class="text-xs text-slate-300 mt-2">${safe(j.note)}</p>`:""}
-   <button class="btn btn-red mt-3" onclick="deleteJob('${safe(j.id)}')">İşi Sil</button>
-  </div>`).join(""):'<p class="text-sm text-slate-400">Henüz şoföre iş gönderilmedi.</p>';
+  $("adminJobs").innerHTML=data.jobs.length?data.jobs.map(j=>`
+    <div class="card">
+      <div class="flex flex-wrap justify-between gap-2"><b>${safe(j.driverName)}</b><span class="text-xs text-amber-300">${safe(j.status==="pending"?"Bekliyor":j.status==="accepted"?"Kabul Edildi":j.status==="completed"?"Tamamlandı":"Reddedildi")}</span></div>
+      <p class="text-xs mt-2">📍 ${safe(j.pickup)} → ${safe(j.dropoff)}</p>
+      <p class="text-xs text-slate-400 mt-1">${safe(j.vehicle)} • ${safe(j.date)}</p>
+      <button class="btn btn-red mt-3" onclick="deleteJob('${safe(j.id)}')">İşi Sil</button>
+    </div>`).join(""):'<p class="text-sm text-slate-400">Henüz şoföre iş gönderilmedi.</p>';
 
- $("adminTrips").innerHTML=data.trips.length?data.trips.map(t=>`
-  <div class="card">
-   <div class="flex justify-between gap-2"><b class="text-amber-300">${safe(t.vehicleInfo)}</b><b class="text-emerald-400">${money(t.fee)}</b></div>
-   <p class="text-xs mt-2">${safe(t.pickup)} → ${safe(t.dropoff)}</p>
-   <p class="text-xs text-slate-400 mt-1">Şoför: ${safe(t.driverName)} • ${safe(t.date)}</p>
-   ${renderPhotos(t)}
-   <button class="btn btn-red mt-3" onclick="deleteTrip('${safe(t.id)}')">Seferi Sil</button>
-  </div>`).join(""):'<p class="text-sm text-slate-400">Henüz sefer gönderilmedi.</p>';
+  $("adminTrips").innerHTML=data.trips.length?data.trips.map(t=>`
+    <div class="card">
+      <div class="flex justify-between gap-2"><b class="text-amber-300">${safe(t.vehicleInfo)}</b><b class="text-emerald-400">${moneyShort(t.fee)}</b></div>
+      <p class="text-xs text-cyan-300 mt-1">${safe(t.truckPlate||"")} • ${safe(t.jobType||"Çekici")} • Cari: ${safe(t.client||"-")}</p>
+      <p class="text-xs mt-1.5">${safe(t.pickup)} → ${safe(t.dropoff)}</p>
+      <p class="text-xs text-slate-400 mt-1">Şoför: ${safe(t.driverName)} • ${safe(t.date)}</p>
+      ${renderPhotos(t,false)}
+      <button class="btn btn-red mt-3" onclick="deleteTrip('${safe(t.id)}')">Seferi Sil</button>
+    </div>`).join(""):'<p class="text-sm text-slate-400">Henüz sefer gönderilmedi.</p>';
 
- $("staffList").innerHTML=data.staff.length?data.staff.map(s=>`
-  <div class="card flex flex-wrap justify-between gap-3">
-   <div><b>${safe(s.name)}</b><p class="text-xs text-slate-400">${safe(s.plate)} • Maaş: ${money(s.salary)} • Sigorta: ${money(s.insurance)}</p></div>
-   <div class="flex flex-wrap gap-2">
-    <button class="btn btn-amber" onclick="salaryPayment('${safe(s.id)}','salary')">Maaş Öde</button>
-    <button class="btn btn-cyan" onclick="salaryPayment('${safe(s.id)}','insurance')">Sigorta İşle</button>
-    <button class="btn btn-red" onclick="deleteStaff('${safe(s.id)}')">Sil</button>
-   </div>
-  </div>`).join(""):'<p class="text-sm text-slate-400">Personel yok.</p>';
+  $("staffList").innerHTML=data.staff.length?data.staff.map(s=>`
+    <div class="card flex flex-wrap justify-between gap-3">
+      <div><b>${safe(s.name)}</b><p class="text-xs text-slate-400">${safe(s.plate)} • Maaş: ${moneyShort(s.salary)} • Sigorta: ${moneyShort(s.insurance)}</p></div>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn btn-amber" onclick="salaryPayment('${safe(s.id)}','salary')">Maaş Öde</button>
+        <button class="btn btn-cyan" onclick="salaryPayment('${safe(s.id)}','insurance')">Sigorta İşle</button>
+        <button class="btn btn-red" onclick="deleteStaff('${safe(s.id)}')">Sil</button>
+      </div>
+    </div>`).join(""):'<p class="text-sm text-slate-400">Kayıt yok.</p>';
 
- let income=data.trips.reduce((a,t)=>a+(Number(t.fee)||0),0);
- let expense=0;
- data.entries.forEach(x=>{
-  if(x.type==="income")income+=Number(x.amount)||0;
-  else expense+=Number(x.amount)||0;
- });
- $("totalIncome").textContent=money(income);
- $("totalExpense").textContent=money(expense);
- $("totalNet").textContent=money(income-expense);
+  let income=data.trips.reduce((a,t)=>a+(Number(t.fee)||0),0);
+  let expense=0;
+  data.entries.forEach(x=>{
+    if(x.type==="income")income+=Number(x.amount)||0;
+    else expense+=Number(x.amount)||0;
+  });
+  $("totalIncome").textContent=moneyShort(income);
+  $("totalExpense").textContent=moneyShort(expense);
+  $("totalNet").textContent=moneyShort(income-expense);
 
- $("financeList").innerHTML=data.entries.length?data.entries.map(x=>`
-  <div class="card flex justify-between items-center gap-3">
-   <div><b class="text-sm">${safe(x.title)}</b><p class="text-xs text-slate-400">${safe(x.date)}</p></div>
-   <div class="flex items-center gap-3"><b class="${x.type==="income"?"text-emerald-400":"text-rose-400"}">${x.type==="income"?"+":"-"}${money(x.amount)}</b><button class="text-xs text-rose-400" onclick="deleteFinance('${safe(x.id)}')">Sil</button></div>
-  </div>`).join(""):'<p class="text-sm text-slate-400">Finans kaydı yok.</p>';
+  $("financeList").innerHTML=data.entries.length?data.entries.map(x=>`
+    <div class="card flex justify-between items-center gap-3">
+      <div><b class="text-sm">${safe(x.title)}</b><p class="text-xs text-slate-400">${safe(x.date)}</p></div>
+      <div class="flex items-center gap-3"><b class="${x.type==="income"?"text-emerald-400":"text-rose-400"}">${x.type==="income"?"+":"-"}${moneyShort(x.amount)}</b><button class="text-xs text-rose-400" onclick="deleteFinance('${safe(x.id)}')">Sil</button></div>
+    </div>`).join(""):'<p class="text-sm text-slate-400">Finans kaydı yok.</p>';
 
- $("adminAccountsList").innerHTML=data.admins.map(a=>`
-  <div class="card flex justify-between items-center gap-3">
-   <div><b>${safe(a.name)}</b><p class="text-xs text-slate-400">Şifre: •••••••• (Gizli)</p></div>
-   ${data.admins.length>1?`<button class="btn btn-red" onclick="deleteAdmin('${safe(a.id)}')">Sil</button>`:"<span class='text-xs text-slate-500'>Ana yönetici</span>"}
-  </div>`).join("");
+  $("adminAccountsList").innerHTML=data.admins.map(a=>`
+    <div class="card flex justify-between items-center gap-3">
+      <div><b>${safe(a.name)}</b><p class="text-xs text-slate-400">Şifre: ••••••••</p></div>
+      ${data.admins.length>1?`<button class="btn btn-red" onclick="deleteAdmin('${safe(a.id)}')">Sil</button>`:"<span class='text-xs text-slate-500'>Ana yönetici</span>"}
+    </div>`).join("");
 }
 
-/* YÖNETİCİ ANLIK SEFER BİLDİRİM SİSTEMİ */
+/* =========================================================
+   ANLIK SEFER BİLDİRİMİ (KORUNDU)
+========================================================= */
 let knownTripIds=new Set();
 let tripNotificationReady=false;
 let notificationAudio=null;
 
 function unlockNotificationSound(){
- try{
-  const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  if(!AudioCtx)return;
-  if(!notificationAudio)notificationAudio=new AudioCtx();
-  if(notificationAudio.state==="suspended")notificationAudio.resume();
- }catch(e){console.warn("Bildirim sesi açılamadı:",e)}
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return;
+    if(!notificationAudio)notificationAudio=new AudioCtx();
+    if(notificationAudio.state==="suspended")notificationAudio.resume();
+  }catch(e){}
 }
 function playTripNotificationSound(){
- try{
-  if(!notificationAudio)return;
-  if(notificationAudio.state==="suspended")notificationAudio.resume();
-  const ctx=notificationAudio,now=ctx.currentTime;
-  [0,.25,.5].forEach(delay=>{
-   const oscillator=ctx.createOscillator(),gain=ctx.createGain();
-   oscillator.type="sine";oscillator.frequency.value=880;
-   gain.gain.setValueAtTime(.0001,now+delay);
-   gain.gain.exponentialRampToValueAtTime(.25,now+delay+.03);
-   gain.gain.exponentialRampToValueAtTime(.0001,now+delay+.18);
-   oscillator.connect(gain);gain.connect(ctx.destination);
-   oscillator.start(now+delay);oscillator.stop(now+delay+.2);
-  });
- }catch(e){console.warn("Bildirim sesi çalınamadı:",e)}
+  try{
+    if(!notificationAudio)return;
+    if(notificationAudio.state==="suspended")notificationAudio.resume();
+    const ctx=notificationAudio,now=ctx.currentTime;
+    [0,.25].forEach(delay=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type="sine";osc.frequency.value=880;
+      gain.gain.setValueAtTime(.0001,now+delay);
+      gain.gain.exponentialRampToValueAtTime(.2,now+delay+.03);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+delay+.18);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(now+delay);osc.stop(now+delay+.2);
+    });
+  }catch(e){}
 }
 async function enableTripNotifications(){
- if("Notification" in window&&Notification.permission==="default"){
-  try{await Notification.requestPermission()}catch(e){console.warn("Bildirim izni alınamadı:",e)}
- }
+  if("Notification" in window&&Notification.permission==="default"){
+    try{await Notification.requestPermission()}catch(e){}
+  }
 }
 function sendTripNotification(trip){
- const message=(trip.driverName||"Şoför")+" yeni sefer gönderdi.\n"+
- (trip.vehicleInfo||"Araç bilgisi")+"\n"+(trip.pickup||"-")+" → "+(trip.dropoff||"-")+
- "\nÜcret: "+money(trip.fee);
- if(adminUnlocked)notify("🔔 YENİ SEFER!\n"+message);
- if("Notification" in window&&Notification.permission==="granted"){
-  try{
-   const n=new Notification("🚨 Aykut Oto Çekici - Yeni Sefer!",{body:message,tag:"aykut-trip-"+trip.id,requireInteraction:true});
-   n.onclick=()=>{
-    window.focus();showMode("admin");
-    if(adminUnlocked)$("adminTrips").scrollIntoView({behavior:"smooth",block:"start"});
-    n.close();
-   };
-  }catch(e){console.warn("Tarayıcı bildirimi gösterilemedi:",e)}
- }
- playTripNotificationSound();
+  const message=(trip.driverName||"Şoför")+" yeni iş ekledi.\n"+(trip.pickup||"-")+" → "+(trip.dropoff||"-")+"\nTutar: "+moneyShort(trip.fee);
+  if(adminUnlocked)notify("🔔 YENİ İŞ BİLDİRİMİ!\n"+message);
+  playTripNotificationSound();
 }
 async function checkNewTrips(){
- try{
-  const response=await fetch(`${DB}/${K.trips}.json`,{cache:"no-store"});
-  if(!response.ok)throw new Error("Sefer kontrolü yapılamadı.");
-  const result=normalize(await response.json());
-  if(!tripNotificationReady){
-   result.forEach(t=>knownTripIds.add(t.id));
-   tripNotificationReady=true;
-   data.trips=result;
-   localWrite(K.trips,result);
-   if(adminUnlocked)renderAdmin();
-   return;
-  }
-  const newTrips=result.filter(t=>t.id&&!knownTripIds.has(t.id));
-  result.forEach(t=>knownTripIds.add(t.id));
-  data.trips=result;
-  localWrite(K.trips,result);
-  if(newTrips.length)newTrips.forEach(sendTripNotification);
-  if(adminUnlocked)renderAdmin();
-  if(activeDriver)renderDriver();
- }catch(e){console.warn("Anlık sefer kontrolü:",e.message)}
+  try{
+    const response=await fetch(`${DB}/${K.trips}.json`,{cache:"no-store"});
+    if(!response.ok)return;
+    const result=normalize(await response.json());
+    if(!tripNotificationReady){
+      result.forEach(t=>knownTripIds.add(t.id));
+      tripNotificationReady=true;
+      data.trips=result;
+      localWrite(K.trips,result);
+      if(adminUnlocked)renderAdmin();
+      if(activeDriver)renderDriver();
+      return;
+    }
+    const newTrips=result.filter(t=>t.id&&!knownTripIds.has(t.id));
+    result.forEach(t=>knownTripIds.add(t.id));
+    data.trips=result;
+    localWrite(K.trips,result);
+    if(newTrips.length)newTrips.forEach(sendTripNotification);
+    if(adminUnlocked)renderAdmin();
+    if(activeDriver)renderDriver();
+  }catch(e){}
 }
 
 window.changeDriverStatus=changeDriverStatus;
@@ -1121,11 +1788,11 @@ window.deleteAdmin=deleteAdmin;
 window.updateJobStatus=updateJobStatus;
 
 $("syncBtn").onclick=async()=>{
- const ok=await loadAll();
- if(ok){
-  if(adminUnlocked)refreshVehicleLocations();
-  notify("Veriler başarıyla yenilendi.");
- }
+  const ok=await loadAll();
+  if(ok){
+    if(adminUnlocked)refreshVehicleLocations();
+    notify("Veriler yenilendi.");
+  }
 };
 
 $("financeDate").value=new Date().toISOString().slice(0,10);
@@ -1133,44 +1800,30 @@ $("jobDate").value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toI
 
 initLocal();
 try{
- const saved=JSON.parse(sessionStorage.getItem("aykut_active_driver")||"null");
- if(saved){
-  activeDriver=saved;
-  $("driverAuth").classList.add("hidden");
-  $("driverWorkspace").classList.remove("hidden");
- }
+  const saved=JSON.parse(sessionStorage.getItem("aykut_active_driver")||"null");
+  if(saved){
+    activeDriver=saved;
+    $("driverAuth").classList.add("hidden");
+    $("driverWorkspace").classList.remove("hidden");
+  }
 }catch(e){}
 
 showMode("driver");
 renderDriver();
 loadAll().then(()=>{
- if(activeDriver)startDriverTracking();
- checkNewTrips();
-});
-setInterval(()=>{
- if(!document.hidden)loadAll();
-},30000);
-
-/* Şoför seferlerini sayfa yenilemeden kontrol et */
-setInterval(()=>{
- if(!document.hidden)checkNewTrips();
-},3000);
-
-/* Sekme görünür olduğunda verileri ve konumları tazele */
-document.addEventListener("visibilitychange",()=>{
- if(!document.hidden){
+  if(activeDriver)startDriverTracking();
   checkNewTrips();
-  if(adminUnlocked)refreshVehicleLocations();
- }
 });
-
-/* Sekme kapanırken GPS watch tarayıcı tarafından sonlandırılır.
-   Sunucu kaydı güncellenemese bile yönetici ekranı 90 sn sonra çevrim dışı gösterir. */
+setInterval(()=>{if(!document.hidden)loadAll()},30000);
+setInterval(()=>{if(!document.hidden)checkNewTrips()},4000);
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden){
+    checkNewTrips();
+    if(adminUnlocked)refreshVehicleLocations();
+  }
+});
 window.addEventListener("pagehide",()=>{
- if(driverWatchId!==null){
-  navigator.geolocation.clearWatch(driverWatchId);
-  driverWatchId=null;
- }
+  if(driverWatchId!==null){navigator.geolocation.clearWatch(driverWatchId);driverWatchId=null;}
 });
 </script>
 </body>
