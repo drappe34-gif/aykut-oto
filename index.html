@@ -208,7 +208,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-md bg-slate-900 text-white border border-slate-700 rounded-2xl p-4 text-sm shadow-2xl whitespace-pre-line"></div>
 
 <!-- ========================================================= -->
-<!-- 1. SÜRÜCÜ MOBİL PANELİ                                    -->
+<!-- 1. SÜRÜCÜ MOBİL PANELİ (TAM İZOLE)                        -->
 <!-- ========================================================= -->
 <section id="driverSection" class="max-w-lg mx-auto min-h-screen flex flex-col">
 
@@ -279,7 +279,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div id="tabHome" class="p-4 space-y-5">
       <div class="pt-1">
         <h1 id="driverWelcome" class="text-2xl font-extrabold text-slate-900 tracking-tight">Merhaba, SÜRÜCÜ</h1>
-        <p class="text-sm text-slate-500 mt-1">Araçlarınıza iş ve gider ekleyebilirsiniz.</p>
+        <p class="text-sm text-slate-500 mt-1">Aracınıza iş ve gider ekleyebilirsiniz.</p>
         <div class="flex items-center gap-3 mt-4">
           <button type="button" onclick="openNewJobForm()" class="btn-primary-blue">
             <span class="text-lg leading-none">+</span> İş Ekle
@@ -296,16 +296,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <div id="driverJobs" class="space-y-2.5"></div>
       </div>
 
-      <!-- ARAÇLARIM + MUAYENE DURUMU -->
+      <!-- SADECE SÜRÜCÜNÜN KENDİ ARACI & MUAYENESİ -->
       <div class="app-card p-4 space-y-3.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-bold text-slate-800">Araçlarım & Muayene</h2>
+          <h2 class="text-base font-bold text-slate-800">Aracım & Muayene</h2>
           <span class="text-[11px] font-medium text-slate-400">Bu ay özeti</span>
         </div>
         <div id="myVehiclesList" class="space-y-3"></div>
       </div>
 
-      <!-- SON İŞLERİM -->
+      <!-- SADECE SÜRÜCÜNÜN KENDİ İŞLERİ -->
       <div class="app-card p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-bold text-slate-800">Son İşlerim</h2>
@@ -353,10 +353,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
         <div>
           <label class="app-label">Cari</label>
-          <select id="tripClientSelect" class="app-field mb-2">
-            <option value="">Cari seçin (Opsiyonel)</option>
-          </select>
-          <input id="tripClient" class="app-field" placeholder="veya yeni cari / firma adı yazın">
+          <input id="tripClient" class="app-field" placeholder="Cari / firma adı (opsiyonel)">
           <p class="text-[11px] text-slate-500 mt-1">Seçmezseniz iş yönetici onayına gider.</p>
         </div>
 
@@ -486,7 +483,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </form>
 
       <div class="app-card p-4 space-y-3">
-        <h3 class="text-sm font-bold text-slate-800">Son Gider Kayıtları</h3>
+        <h3 class="text-sm font-bold text-slate-800">Son Gider Kayıtlarım</h3>
         <div id="driverExpenseList" class="space-y-2"></div>
       </div>
     </div>
@@ -561,7 +558,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <button type="button" onclick="syncLiveChanges(true)" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
           <div>
             <div class="font-bold text-slate-800 text-sm">🔄 Verileri Şimdi Eşitle</div>
-            <div class="text-xs text-slate-500">Buluttaki son iş, görev ve araç kayıtlarını çek</div>
+            <div class="text-xs text-slate-500">Size ait güncel iş ve görevleri çek</div>
           </div>
           <span class="text-slate-400">›</span>
         </button>
@@ -645,7 +642,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
     <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <span id="liveSyncIndicator" class="text-[11px] font-bold text-emerald-700 uppercase">● Canlı Takip Aktif (Her 3 sn)</span>
+        <span class="text-[11px] font-bold text-emerald-700 uppercase">● Canlı Takip Aktif (Her 3 sn)</span>
         <h2 class="text-xl font-extrabold text-slate-900">Genel Yönetim</h2>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -656,7 +653,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </div>
     </div>
 
-    <!-- GELİR / GİDER ÖZETİ -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div class="app-card p-4">
         <p class="text-xs font-semibold text-slate-500">Toplam Gelir (İşler + Ek)</p>
@@ -815,7 +811,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div class="app-card p-5 space-y-4">
       <div>
         <h3 class="text-lg font-extrabold text-slate-900">Şirket Araçları & Personel Listesi</h3>
-        <p class="text-xs text-slate-500">Buraya eklenen araçlar sürücü ekranındaki "Araçlarım" listesinde de görünür.</p>
       </div>
       <form id="staffForm" class="grid grid-cols-1 md:grid-cols-5 gap-3">
         <div><label class="app-label">Araç Adı / Sürücü</label><input id="staffName" class="app-field" required placeholder="BÜYÜK KAYAR KASA"></div>
@@ -1009,9 +1004,6 @@ function initLocal(){
   if(!data.admins.length)data.admins=DEFAULT_ADMINS;
 }
 
-/* =========================================================
-   SAYFA YENİLEMEDEN CANLI EŞİTLEME (TÜM KAYITLAR)
-========================================================= */
 let notificationAudio=null;
 function unlockNotificationSound(){
   try{
@@ -1105,9 +1097,8 @@ async function syncLiveChanges(showToast=false){
     if(anyChanged || showToast){
       if(activeDriver)renderDriver();
       if(adminUnlocked)renderAdmin();
-      populateClientSelect();
     }
-    if(showToast)notify("Tüm kayıtlar canlı olarak güncellendi.");
+    if(showToast)notify("Kayıtlar canlı olarak güncellendi.");
     return true;
   }catch(e){
     badge(false,"Bağlantı");
@@ -1118,9 +1109,6 @@ async function syncLiveChanges(showToast=false){
   }
 }
 
-/* =========================================================
-   MOD VE SEKME GEÇİŞLERİ
-========================================================= */
 function showMode(mode){
   const isAdmin = mode === "admin";
   document.body.classList.toggle("admin-mode", isAdmin);
@@ -1151,18 +1139,8 @@ function switchDriverTab(tabId){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
-function populateClientSelect(){
-  const sel=$("tripClientSelect");
-  if(!sel)return;
-  const current=sel.value;
-  sel.innerHTML='<option value="">Cari seçin (Seçmezseniz yönetici onayına gider)</option>'+
-    (data.clients||[]).map(c=>`<option value="${safe(c.name)}">${safe(c.name)}</option>`).join("");
-  if(current)sel.value=current;
-}
-
 function openNewJobForm(preselectPlate){
   populateVehicleSelects();
-  populateClientSelect();
   if(preselectPlate)$("tripTruckSelect").value=preselectPlate;
   $("tripDateInput").value=new Date().toISOString().slice(0,10);
   switchDriverTab("tabNewJob");
@@ -1179,7 +1157,6 @@ window.switchDriverTab=switchDriverTab;
 window.openNewJobForm=openNewJobForm;
 window.openNewExpenseForm=openNewExpenseForm;
 
-/* SÜRÜCÜ GİRİŞ / ÜYELİK */
 $("loginTab").onclick=()=>{
   $("driverLoginForm").classList.remove("hidden");
   $("driverRegisterForm").classList.add("hidden");
@@ -1208,18 +1185,12 @@ $("driverRegisterForm").onsubmit=async e=>{
     if(data.drivers.some(x=>String(x.gmail).toLowerCase()===gmail))return notify("Bu Gmail zaten kayıtlı.");
 
     const driver={id:"drv_"+Date.now(),name,plate,gmail,password,status:"pending",createdAt:Date.now()};
-    const staff={id:"stf_"+Date.now(),name:"OTO ÇEKİCİ ("+name+")",plate,gmail,startDate:new Date().toISOString().slice(0,10),salary:0,insurance:0};
-
     await cloudSave("drivers",[driver,...data.drivers]);
-    try{
-      await cloudGet("staff");
-      if(!data.staff.some(x=>normPlate(x.plate)===plate))await cloudSave("staff",[staff,...data.staff]);
-    }catch(err){}
 
     e.target.reset();
     $("loginEmail").value=gmail;
     $("loginTab").click();
-    notify("Üyelik başvurunuz kaydedildi. Yönetici ekranına anlık düştü.");
+    notify("Üyelik başvurunuz kaydedildi. Yönetici onayı bekleniyor.");
   }catch(err){notify("Üyelik kaydedilemedi: "+err.message)}
 };
 
@@ -1256,7 +1227,6 @@ $("driverLogout").onclick=async()=>{
   notify("Çıkış yapıldı.");
 };
 
-/* PROFİL & ŞİFRE GÜNCELLEME */
 $("driverProfileForm").onsubmit=async e=>{
   e.preventDefault();
   if(!activeDriver)return;
@@ -1289,7 +1259,6 @@ $("driverPassUpdateForm").onsubmit=async e=>{
   }catch(err){notify("Şifre güncellenemedi: "+err.message)}
 };
 
-/* MUAYENE DURUMU HESAPLAMA */
 function getInspectionInfo(plate){
   const p=normPlate(plate);
   const rec=(data.inspections||[]).find(x=>normPlate(x.plate)===p);
@@ -1300,33 +1269,23 @@ function getInspectionInfo(plate){
   if(Number.isNaN(due.getTime()))return null;
   const diffDays=Math.round((due.getTime()-today.getTime())/86400000);
   if(diffDays<0){
-    return {rec,diffDays,label:`Muayene ${Math.abs(diffDays)} gün geçti (${rec.dueDate})`,badgeClass:"bg-rose-100 text-rose-700 border-rose-200",statusText:"Süresi Geçti"};
+    return {rec,diffDays,label:`Muayene ${Math.abs(diffDays)} gün geçti (${rec.dueDate})`,badgeClass:"bg-rose-100 text-rose-700 border-rose-200"};
   }
   if(diffDays<=30){
-    return {rec,diffDays,label:`Muayeneye ${diffDays} gün kaldı (${rec.dueDate})`,badgeClass:"bg-amber-100 text-amber-800 border-amber-200",statusText:"Yaklaşıyor"};
+    return {rec,diffDays,label:`Muayeneye ${diffDays} gün kaldı (${rec.dueDate})`,badgeClass:"bg-amber-100 text-amber-800 border-amber-200"};
   }
-  return {rec,diffDays,label:`Muayene geçerli: ${rec.dueDate} (${diffDays} gün)`,badgeClass:"bg-emerald-50 text-emerald-700 border-emerald-200",statusText:"Geçerli"};
+  return {rec,diffDays,label:`Muayene geçerli: ${rec.dueDate} (${diffDays} gün)`,badgeClass:"bg-emerald-50 text-emerald-700 border-emerald-200"};
 }
 
+/* SADECE AKTİF SÜRÜCÜNÜN KENDİ ARACI */
 function getAvailableVehicles(){
-  const map=new Map();
-  if(activeDriver && activeDriver.plate){
-    const p=normPlate(activeDriver.plate);
-    map.set(p,{plate:p,title:"KAYAR KASA / ÇEKİCİ"});
-  }
-  (data.staff||[]).forEach(s=>{
-    if(s.plate){
-      const p=normPlate(s.plate);
-      map.set(p,{plate:p,title:(s.name||"OTO ÇEKİCİ").toUpperCase()});
-    }
-  });
-  (data.inspections||[]).forEach(i=>{
-    if(i.plate){
-      const p=normPlate(i.plate);
-      if(!map.has(p))map.set(p,{plate:p,title:(i.vehicleName||"OTO ÇEKİCİ").toUpperCase()});
-    }
-  });
-  return Array.from(map.values());
+  if(!activeDriver || !activeDriver.plate)return [];
+  const p=normPlate(activeDriver.plate);
+  const inspRec=(data.inspections||[]).find(x=>normPlate(x.plate)===p);
+  return [{
+    plate:p,
+    title:(inspRec && inspRec.vehicleName ? inspRec.vehicleName : "OTO ÇEKİCİ").toUpperCase()
+  }];
 }
 
 function populateVehicleSelects(){
@@ -1334,10 +1293,9 @@ function populateVehicleSelects(){
   const opts='<option value="">Araç seçin</option>'+vehicles.map(v=>`<option value="${safe(v.plate)}">${safe(v.plate)} - ${safe(v.title)}</option>`).join("");
   $("tripTruckSelect").innerHTML=opts;
   $("expTruckSelect").innerHTML=opts;
-  if(activeDriver && activeDriver.plate){
-    const defPlate=normPlate(activeDriver.plate);
-    $("tripTruckSelect").value=defPlate;
-    $("expTruckSelect").value=defPlate;
+  if(vehicles.length){
+    $("tripTruckSelect").value=vehicles[0].plate;
+    $("expTruckSelect").value=vehicles[0].plate;
   }
 }
 
@@ -1391,17 +1349,14 @@ function compressImage(file){
   });
 }
 
-/* YENİ İŞ KAYDETME */
 $("tripForm").onsubmit=async e=>{
   e.preventDefault();
   if(!activeDriver)return notify("Önce giriş yapmalısınız.");
 
-  const chosenTruck=$("tripTruckSelect").value || activeDriver.plate;
+  const chosenTruck=normPlate($("tripTruckSelect").value || activeDriver.plate);
   const chosenDate=$("tripDateInput").value || new Date().toISOString().slice(0,10);
   const jobType=$("tripJobType").value.trim();
-  const typedClient=$("tripClient").value.trim();
-  const selectedClient=$("tripClientSelect").value.trim();
-  const finalClient=typedClient || selectedClient || "";
+  const finalClient=$("tripClient").value.trim();
   const unit=$("tripUnit").value;
   const needsAdminApproval = !finalClient;
 
@@ -1441,12 +1396,11 @@ $("tripForm").onsubmit=async e=>{
   }catch(err){notify("Kayıt hatası: "+err.message)}
 };
 
-/* SÜRÜCÜ GİDER EKLEME */
 $("driverExpenseForm").onsubmit=async e=>{
   e.preventDefault();
   if(!activeDriver)return notify("Önce giriş yapmalısınız.");
 
-  const plate=$("expTruckSelect").value || activeDriver.plate;
+  const plate=normPlate($("expTruckSelect").value || activeDriver.plate);
   const cat=$("expCategory").value;
   const date=$("expDate").value;
   const amount=Number($("expAmount").value)||0;
@@ -1461,6 +1415,7 @@ $("driverExpenseForm").onsubmit=async e=>{
       type:"expense",
       plate,
       category:cat,
+      driverId:activeDriver.id,
       driverGmail:activeDriver.gmail,
       driverName:activeDriver.name,
       invoiceNo:inv,
@@ -1514,6 +1469,7 @@ async function updateJobStatus(id,status){
   }catch(err){notify("İşlem yapılamadı: "+err.message)}
 }
 
+/* SÜRÜCÜ PANELİ — SADECE KENDİ VERİLERİ */
 function renderDriver(){
   if(!activeDriver){
     $("driverWorkspace").classList.add("hidden");
@@ -1528,7 +1484,12 @@ function renderDriver(){
   if(document.activeElement!==$("profPlate"))$("profPlate").value=activeDriver.plate;
   if(document.activeElement!==$("profEmail"))$("profEmail").value=activeDriver.gmail;
 
-  const jobs=data.jobs.filter(j=>j.driverId===activeDriver.id||j.driverGmail===activeDriver.gmail)
+  const myGmail=String(activeDriver.gmail||"").toLowerCase();
+  const myId=String(activeDriver.id||"");
+  const myPlate=normPlate(activeDriver.plate);
+
+  // Sadece bu sürücüye atanmış işler
+  const jobs=data.jobs.filter(j=>String(j.driverId||"")===myId || String(j.driverGmail||"").toLowerCase()===myGmail)
     .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   $("assignedJobsWrapper").classList.toggle("hidden", jobs.length===0);
   $("driverJobs").innerHTML=jobs.map(j=>`
@@ -1543,21 +1504,23 @@ function renderDriver(){
       ${j.status==="accepted"?`<button class="btn-primary-blue py-1.5 px-3 text-xs mt-1 bg-emerald-600" onclick="updateJobStatus('${safe(j.id)}','completed')">Tamamlandı İşaretle</button>`:""}
     </div>`).join("");
 
+  // Sadece bu sürücünün kendi aracı ve kendi işlerinin bu ayki özeti
   const vehicles=getAvailableVehicles();
   const currentYM=new Date().toISOString().slice(0,7);
   $("myVehiclesList").innerHTML=vehicles.map(v=>{
-    const monthTrips=data.trips.filter(t=>normPlate(t.truckPlate)===v.plate && String(t.date||"").startsWith(currentYM));
+    const monthTrips=data.trips.filter(t=>{
+      const isMine=String(t.driverId||"")===myId || String(t.driverGmail||"").toLowerCase()===myGmail;
+      return isMine && String(t.date||"").startsWith(currentYM);
+    });
     const monthTotal=monthTrips.reduce((sum,t)=>sum+(Number(t.fee)||0),0);
     const insp=getInspectionInfo(v.plate);
     return `
       <div class="app-subcard p-3.5 space-y-3">
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="plate-badge shrink-0">${safe(v.plate)}</span>
-            <div class="min-w-0">
-              <div class="font-bold text-slate-800 text-sm truncate">${safe(v.title)}</div>
-              <div class="text-xs text-slate-500 mt-0.5">Bu ay ${monthTrips.length} iş · ${money(monthTotal)}</div>
-            </div>
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="plate-badge shrink-0">${safe(v.plate)}</span>
+          <div class="min-w-0">
+            <div class="font-bold text-slate-800 text-sm truncate">${safe(v.title)}</div>
+            <div class="text-xs text-slate-500 mt-0.5">Bu ay ${monthTrips.length} iş · ${money(monthTotal)}</div>
           </div>
         </div>
         ${insp?`<div class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border inline-block ${insp.badgeClass}">🔍 ${safe(insp.label)}</div>`
@@ -1567,16 +1530,17 @@ function renderDriver(){
           <button type="button" onclick="openNewExpenseForm('${safe(v.plate)}')" class="btn-mini">Gider Ekle</button>
         </div>
       </div>`;
-  }).join("");
+  }).join("") || '<p class="text-xs text-slate-400">Araç bilgisi bulunamadı.</p>';
 
-  const trips=data.trips.filter(t=>t.driverGmail===activeDriver.gmail)
+  // Sadece bu sürücünün kendi işleri
+  const trips=data.trips.filter(t=>String(t.driverId||"")===myId || String(t.driverGmail||"").toLowerCase()===myGmail)
     .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   $("myTripsCount").textContent=trips.length+" iş";
   $("myTrips").innerHTML=trips.length?trips.slice(0,15).map(t=>`
     <div class="app-subcard p-3">
       <div class="flex justify-between items-start gap-2">
         <div>
-          <span class="text-[11px] font-bold text-[#0b5ed7] bg-blue-50 px-2 py-0.5 rounded">${safe(t.truckPlate||activeDriver.plate)}</span>
+          <span class="text-[11px] font-bold text-[#0b5ed7] bg-blue-50 px-2 py-0.5 rounded">${safe(t.truckPlate||myPlate)}</span>
           ${t.approvalStatus==="pending"?`<span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded ml-1">Yönetici Onayında</span>`:""}
           <div class="font-bold text-slate-800 text-sm mt-1">${safe(t.vehicleInfo||t.jobType||"Çekici İşi")} ${t.vehiclePlate?"("+safe(t.vehiclePlate)+")":""}</div>
         </div>
@@ -1588,17 +1552,20 @@ function renderDriver(){
         <span>${safe(t.date)}</span>
       </div>
       ${renderPhotos(t)}
-    </div>`).join(""):'<p class="text-xs text-slate-400 text-center py-3">Henüz iş kaydı bulunmuyor.</p>';
+    </div>`).join(""):'<p class="text-xs text-slate-400 text-center py-3">Henüz iş kaydınız bulunmuyor.</p>';
 
-  const myExpenses=data.entries.filter(e=>e.type==="expense" && (e.driverGmail===activeDriver.gmail || String(e.title).includes(activeDriver.name)));
+  // Sadece bu sürücünün kendi giderleri
+  const myExpenses=data.entries.filter(e=>
+    e.type==="expense" && (String(e.driverId||"")===myId || String(e.driverGmail||"").toLowerCase()===myGmail)
+  );
   $("driverExpenseList").innerHTML=myExpenses.length?myExpenses.slice(0,10).map(x=>`
     <div class="app-subcard p-3 flex justify-between items-center gap-2">
       <div class="min-w-0">
         <div class="font-semibold text-slate-800 text-xs truncate">${safe(x.category||x.title)}</div>
-        <div class="text-[11px] text-slate-400">${safe(x.plate||"")} • ${safe(x.date)}</div>
+        <div class="text-[11px] text-slate-400">${safe(x.plate||myPlate)} • ${safe(x.date)}</div>
       </div>
       <div class="font-bold text-rose-600 text-sm shrink-0">-${money(x.amount)}</div>
-    </div>`).join(""):'<p class="text-xs text-slate-400 text-center py-2">Henüz gider kaydı yok.</p>';
+    </div>`).join(""):'<p class="text-xs text-slate-400 text-center py-2">Henüz gider kaydınız yok.</p>';
 }
 
 /* =========================================================
@@ -1757,7 +1724,6 @@ $("adminLogout").onclick=()=>{
   notify("Yönetici paneli kilitlendi.");
 };
 
-/* ARAÇ MUAYENE KAYDI EKLE / GÜNCELLE */
 $("inspectionForm").onsubmit=async e=>{
   e.preventDefault();
   const plate=normPlate($("inspPlate").value);
@@ -1880,7 +1846,6 @@ $("clientForm").onsubmit=async e=>{
   await cloudSave("clients",[item,...data.clients]);
   e.target.reset();
   renderAdmin();
-  populateClientSelect();
   notify("Cari hesap eklendi.");
 };
 async function collectClientPayment(id){
@@ -1900,7 +1865,6 @@ async function deleteClient(id){
   await cloudGet("clients");
   await cloudSave("clients",data.clients.filter(x=>x.id!==id));
   renderAdmin();
-  populateClientSelect();
 }
 
 $("staffForm").onsubmit=async e=>{
@@ -1917,15 +1881,13 @@ $("staffForm").onsubmit=async e=>{
   await cloudSave("staff",[person,...data.staff]);
   e.target.reset();
   renderAdmin();
-  renderDriver();
-  notify("Araç / Personel eklendi.");
+  notify("Kayıt eklendi.");
 };
 async function deleteStaff(id){
   if(!confirm("Kayıt silinsin mi?"))return;
   await cloudGet("staff");
   await cloudSave("staff",data.staff.filter(s=>s.id!==id));
   renderAdmin();
-  renderDriver();
 }
 
 async function addFinance(type,title,amount,date){
@@ -1939,7 +1901,6 @@ $("financeForm").onsubmit=async e=>{
   e.target.reset();
   $("financeDate").value=new Date().toISOString().slice(0,10);
   renderAdmin();
-  renderDriver();
   notify("Finans kaydı eklendi.");
 };
 async function deleteFinance(id){
@@ -1947,7 +1908,6 @@ async function deleteFinance(id){
   await cloudGet("entries");
   await cloudSave("entries",data.entries.filter(x=>x.id!==id));
   renderAdmin();
-  renderDriver();
 }
 async function salaryPayment(id,kind){
   const s=data.staff.find(x=>x.id===id);
@@ -1985,7 +1945,6 @@ function renderAdmin(){
   $("adminLoginBox").classList.add("hidden");
   $("adminDashboard").classList.remove("hidden");
 
-  // Bilinen plakaları datalist'e doldur
   const allPlates=Array.from(new Set([
     ...(data.drivers||[]).map(d=>normPlate(d.plate)),
     ...(data.staff||[]).map(s=>normPlate(s.plate)),
@@ -1997,7 +1956,6 @@ function renderAdmin(){
   const pendingTrips=data.trips.filter(t=>t.approvalStatus==="pending").length;
   $("pendingApprovalBadge").textContent=`Onay Bekleyen: ${pendingDrivers + pendingTrips}`;
 
-  // Muayene uyarı sayısı & listesi
   const alertCount=(data.inspections||[]).filter(i=>{
     const info=getInspectionInfo(i.plate);
     return info && info.diffDays<=30;
@@ -2173,11 +2131,9 @@ try{
 showMode("driver");
 renderDriver();
 syncLiveChanges(false).then(()=>{
-  populateClientSelect();
   if(activeDriver)startDriverTracking();
 });
 
-// Sayfa yenilemeden her 3 saniyede tüm kayıtları canlı kontrol et
 setInterval(()=>{
   if(!document.hidden)syncLiveChanges(false);
 },3000);
