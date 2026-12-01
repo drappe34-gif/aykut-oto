@@ -638,7 +638,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div>
       <span class="text-xs font-bold text-[#0b5ed7] uppercase tracking-wider">Yönetim Girişi</span>
       <h2 class="text-xl font-extrabold text-slate-900 mt-1">İşletme veya Genel Yönetici Girişi</h2>
-      <p class="text-xs text-slate-500 mt-0.5">Yeni işletme açıldığında tek seferlik 7 gün ücretsiz demo başlar; 2. ücretsiz kullanım açılamaz.</p>
+      <p class="text-xs text-slate-500 mt-0.5">Yeni işletme kaydında telefon ve Gmail zorunludur; aynı telefon veya Gmail ile 2. kayıt açılamaz.</p>
     </div>
 
     <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
@@ -661,15 +661,23 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
     <form id="createCompanyDemoForm" class="hidden space-y-3.5">
       <div>
-        <label class="app-label">Dükkan / İşletme Adı (Uygulama Adı Olur)</label>
+        <label class="app-label">Dükkan / İşletme Adı (Uygulama Adı Olur) <span class="text-rose-500">*</span></label>
         <input id="newCompanyName" class="app-field" required placeholder="Örn: Marmara Oto Kurtarma">
       </div>
       <div>
-        <label class="app-label">Özel İşletme Kodu (Şoförlerin Gireceği Kod)</label>
+        <label class="app-label">Telefon Numarası <span class="text-rose-500">*</span></label>
+        <input id="newCompanyPhone" class="app-field" type="tel" required placeholder="Örn: 0532 123 45 67">
+      </div>
+      <div>
+        <label class="app-label">Gmail Adresi <span class="text-rose-500">*</span></label>
+        <input id="newCompanyEmail" class="app-field" type="email" required placeholder="Örn: isletme@gmail.com">
+      </div>
+      <div>
+        <label class="app-label">Özel İşletme Kodu (Şoförlerin Gireceği Kod) <span class="text-rose-500">*</span></label>
         <input id="newCompanyCode" class="app-field uppercase" required placeholder="Örn: MARMARA01">
       </div>
       <div>
-        <label class="app-label">Yönetici Şifresi</label>
+        <label class="app-label">Yönetici Şifresi <span class="text-rose-500">*</span></label>
         <input id="newCompanyAdminPass" class="app-field" type="password" minlength="4" required placeholder="En az 4 karakter">
       </div>
       <button type="submit" class="btn-primary-blue w-full py-3">Tek Kullanımlık 7 Gün Demo Oluştur</button>
@@ -745,7 +753,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         </div>
       </div>
 
-      <input id="superSearchInput" class="app-field" placeholder="İşletme adı, kodu veya şoför adı/plakası ara...">
+      <input id="superSearchInput" class="app-field" placeholder="İşletme adı, kodu, telefon, Gmail veya şoför ara...">
       <div id="superCompaniesList" class="space-y-2.5"></div>
     </div>
   </div>
@@ -1087,6 +1095,8 @@ const ALL_NODES=["companies","drivers","trips","staff","entries","jobs","clients
 const DEFAULT_COMPANIES=[{
   id:"AYKUT101",
   name:"Aykut Oto Çekici",
+  phone:"05000000000",
+  email:"aykut@gmail.com",
   adminPassword:"3454",
   plan:"demo",
   demoUsed:true,
@@ -1158,6 +1168,29 @@ function normalizeFingerprint(str){
   return String(str||"").toLowerCase().replace(/[^a-z0-9ğüşöçı]/gi,"").trim();
 }
 
+function normalizePhone(phone){
+  let digits=String(phone||"").replace(/\D+/g,"");
+  if(digits.startsWith("90") && digits.length===12)digits=digits.slice(2);
+  if(digits.startsWith("0") && digits.length===11)digits=digits.slice(1);
+  return digits;
+}
+
+function normalizeEmail(email){
+  return String(email||"").trim().toLowerCase();
+}
+
+function findDuplicateCompanyContact(phone, email){
+  const pKey=normalizePhone(phone);
+  const eKey=normalizeEmail(email);
+  return (data.companies||[]).find(c=>{
+    const cPhone=normalizePhone(c.phone);
+    const cEmail=normalizeEmail(c.email);
+    const samePhone=pKey && cPhone && cPhone===pKey;
+    const sameEmail=eKey && cEmail && cEmail===eKey;
+    return samePhone || sameEmail;
+  }) || null;
+}
+
 function readDemoHistory(){
   try{
     const parsed=JSON.parse(localStorage.getItem(DEMO_HISTORY_KEY)||"[]");
@@ -1165,27 +1198,36 @@ function readDemoHistory(){
   }catch(e){return []}
 }
 
-function recordDemoUsage(code, name){
+function recordDemoUsage(code, name, phone="", email=""){
   const cid=normCode(code);
   const nameKey=normalizeFingerprint(name);
+  const phoneKey=normalizePhone(phone);
+  const emailKey=normalizeEmail(email);
   const list=readDemoHistory();
-  if(!list.some(x=>x.code===cid && x.nameKey===nameKey)){
-    list.push({code:cid,nameKey,usedAt:Date.now()});
+  if(!list.some(x=>x.code===cid && x.nameKey===nameKey && x.phoneKey===phoneKey && x.emailKey===emailKey)){
+    list.push({code:cid,nameKey,phoneKey,emailKey,usedAt:Date.now()});
     try{localStorage.setItem(DEMO_HISTORY_KEY,JSON.stringify(list))}catch(e){}
   }
 }
 
-function hasUsedDemoBefore(code, name){
+function hasUsedDemoBefore(code, name, phone="", email=""){
   const cid=normCode(code);
   const nameKey=normalizeFingerprint(name);
+  const phoneKey=normalizePhone(phone);
+  const emailKey=normalizeEmail(email);
   const inDb=(data.companies||[]).some(c=>{
     const sameCode=cid && normCode(c.id)===cid;
     const sameName=nameKey && normalizeFingerprint(c.name)===nameKey;
+    const samePhone=phoneKey && normalizePhone(c.phone)===phoneKey;
+    const sameEmail=emailKey && normalizeEmail(c.email)===emailKey;
     const usedDemoFlag=c.demoUsed===true || normalizePlanKey(c.plan)==="demo";
-    return usedDemoFlag && (sameCode || sameName);
+    return usedDemoFlag && (sameCode || sameName || samePhone || sameEmail);
   });
   const inLocal=readDemoHistory().some(x=>
-    (cid && x.code===cid) || (nameKey && x.nameKey===nameKey)
+    (cid && x.code===cid) ||
+    (nameKey && x.nameKey===nameKey) ||
+    (phoneKey && x.phoneKey===phoneKey) ||
+    (emailKey && x.emailKey===emailKey)
   );
   return inDb || inLocal;
 }
@@ -1542,7 +1584,7 @@ $("driverRegisterForm").onsubmit=async e=>{
   const companyId=normCode($("regCompanyCode").value);
   const name=$("regName").value.trim();
   const plate=normPlate($("regPlate").value);
-  const gmail=$("regEmail").value.trim().toLowerCase();
+  const gmail=normalizeEmail($("regEmail").value);
   const password=$("regPassword").value;
 
   if(!gmail.endsWith("@gmail.com"))return notify("Lütfen @gmail.com adresi kullanın.");
@@ -1553,7 +1595,7 @@ $("driverRegisterForm").onsubmit=async e=>{
     if(!data.companies.some(c=>normCode(c.id)===companyId))return notify("Geçersiz işletme kodu. Dükkan sahibinden doğru kodu alın.");
 
     await cloudGet("drivers");
-    if(data.drivers.some(x=>normCode(x.companyId||"AYKUT101")===companyId && String(x.gmail).toLowerCase()===gmail)){
+    if(data.drivers.some(x=>normCode(x.companyId||"AYKUT101")===companyId && normalizeEmail(x.gmail)===gmail)){
       return notify("Bu işletmede bu Gmail zaten kayıtlı.");
     }
 
@@ -1574,13 +1616,13 @@ $("driverRegisterForm").onsubmit=async e=>{
 $("driverLoginForm").onsubmit=async e=>{
   e.preventDefault();
   const companyId=normCode($("loginCompanyCode").value);
-  const gmail=$("loginEmail").value.trim().toLowerCase();
+  const gmail=normalizeEmail($("loginEmail").value);
   const password=$("loginPassword").value;
 
   try{
     await cloudGet("companies");
     await cloudGet("drivers");
-    const found=data.drivers.find(x=>normCode(x.companyId||"AYKUT101")===companyId && String(x.gmail).toLowerCase()===gmail);
+    const found=data.drivers.find(x=>normCode(x.companyId||"AYKUT101")===companyId && normalizeEmail(x.gmail)===gmail);
     if(!found)return notify("Bu işletme kodunda şoför hesabı bulunamadı.");
     if(found.password!==password)return notify("Şifre hatalı.");
     if(found.status!=="approved")return notify("Hesabınız henüz işletme yöneticisi tarafından onaylanmadı.");
@@ -1613,7 +1655,7 @@ $("driverProfileForm").onsubmit=async e=>{
   if(!activeDriver)return;
   const newName=$("profName").value.trim();
   const newPlate=normPlate($("profPlate").value);
-  const newEmail=$("profEmail").value.trim().toLowerCase();
+  const newEmail=normalizeEmail($("profEmail").value);
   try{
     await cloudGet("drivers");
     const updated=data.drivers.map(d=>d.id===activeDriver.id?{...d,name:newName,plate:newPlate,gmail:newEmail}:d);
@@ -2123,21 +2165,36 @@ $("adminModeSuperTab").onclick=()=>setAdminAuthTab("super");
 $("createCompanyDemoForm").onsubmit=async e=>{
   e.preventDefault();
   const name=$("newCompanyName").value.trim();
+  const rawPhone=$("newCompanyPhone").value.trim();
+  const phone=normalizePhone(rawPhone);
+  const email=normalizeEmail($("newCompanyEmail").value);
   const code=normCode($("newCompanyCode").value);
   const adminPassword=$("newCompanyAdminPass").value;
+
+  if(!name)return notify("İşletme adı zorunludur.");
+  if(phone.length<10)return notify("Lütfen geçerli bir telefon numarası girin (en az 10 hane).");
+  if(!email || !email.endsWith("@gmail.com"))return notify("Lütfen geçerli bir @gmail.com adresi girin.");
   if(code.length<3)return notify("İşletme kodu en az 3 karakter olmalı.");
   if(adminPassword.length<4)return notify("Yönetici şifresi en az 4 karakter olmalı.");
 
   try{
     await cloudGet("companies");
     if(data.companies.some(c=>normCode(c.id)===code))return notify("Bu işletme kodu zaten kullanılıyor.");
-    if(hasUsedDemoBefore(code, name)){
-      return notify("Bu işletme veya isim için ücretsiz demo hakkı daha önce kullanılmış.\n2. ücretsiz kullanım açılamaz; Standart veya Kurumsal paket seçebilirsiniz.");
+
+    const dupContact=findDuplicateCompanyContact(phone, email);
+    if(dupContact){
+      return notify("Bu telefon numarası veya Gmail adresi ile zaten bir işletme kaydı bulunuyor.\nAynı kişi veya iletişim bilgisiyle 2. kayıt açılamaz.");
+    }
+
+    if(hasUsedDemoBefore(code, name, phone, email)){
+      return notify("Bu işletme, telefon veya Gmail için ücretsiz demo hakkı daha önce kullanılmış.\n2. ücretsiz kullanım açılamaz; Standart veya Kurumsal paket seçebilirsiniz.");
     }
 
     const newComp={
       id:code,
       name,
+      phone,
+      email,
       adminPassword,
       plan:"demo",
       demoUsed:true,
@@ -2145,7 +2202,7 @@ $("createCompanyDemoForm").onsubmit=async e=>{
       createdAt:Date.now()
     };
     await cloudSave("companies",[newComp,...data.companies]);
-    recordDemoUsage(code, name);
+    recordDemoUsage(code, name, phone, email);
     activeCompanyId=code;
     adminUnlocked=true;
     superAdminUnlocked=false;
@@ -2439,7 +2496,7 @@ function renderSuperAdmin(){
     if(!q)return true;
     const compDrivers=drivers.filter(d=>normCode(d.companyId||"AYKUT101")===cid);
     const driverText=compDrivers.map(d=>`${d.name||""} ${d.plate||""} ${d.gmail||""}`).join(" ");
-    return `${c.name||""} ${cid} ${PLAN_CONFIG[pKey].label} ${driverText}`.toLowerCase().includes(q);
+    return `${c.name||""} ${cid} ${c.phone||""} ${c.email||""} ${PLAN_CONFIG[pKey].label} ${driverText}`.toLowerCase().includes(q);
   });
 
   $("superCompaniesList").innerHTML=filteredCompanies.length?filteredCompanies.map(c=>{
@@ -2451,6 +2508,7 @@ function renderSuperAdmin(){
     const reqStatus=c.paymentRequest?.status;
     const compDrivers=drivers.filter(d=>normCode(d.companyId||"AYKUT101")===cid);
     const driverNames=compDrivers.map(d=>`${d.name} (${d.plate})`).join(", ");
+    const contactLine=[c.phone?`Tel: ${c.phone}`:"",c.email?`Gmail: ${c.email}`:""].filter(Boolean).join(" • ");
 
     let statusBadgeText=isAct?"● Aktif":"● Süresi Doldu";
     let statusBadgeClass=isAct?"bg-emerald-50 text-emerald-700 border-emerald-200":"bg-rose-50 text-rose-700 border-rose-200";
@@ -2467,6 +2525,7 @@ function renderSuperAdmin(){
             <span class="text-xs font-bold text-[#0b5ed7] bg-blue-50 px-2 py-0.5 rounded">${safe(cid)}</span>
             <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${isSub?"bg-indigo-50 text-indigo-700 border-indigo-200":"bg-slate-100 text-slate-600 border-slate-200"}">${isSub?"Abone":"Demo Kullanıldı"}</span>
           </div>
+          ${contactLine?`<div class="text-[11px] text-slate-500">${safe(contactLine)}</div>`:""}
           <div class="text-xs text-slate-600">Paket: <b>${safe(cfg.label)}</b> • Kayıtlı Şoför: <b>${compDrivers.length}</b>${driverNames?` (${safe(driverNames)})`:""}</div>
         </div>
         <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${statusBadgeClass}">${statusBadgeText}</span>
