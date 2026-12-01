@@ -108,6 +108,11 @@ body.admin-mode{padding-bottom:36px}
   cursor:pointer;
 }
 .btn-mini:hover{background:#f8fafc}
+.btn-mini.active-filter{
+  background:#0b5ed7;
+  color:#ffffff;
+  border-color:#0b5ed7;
+}
 .btn-dark-save{
   background:#1e293b;
   color:#ffffff;
@@ -680,14 +685,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
 
   <!-- ======================================================= -->
-  <!-- GENEL YÖNETİCİ PANELİ (SENİN ÖDEME ONAY EKRANIN)        -->
+  <!-- GENEL YÖNETİCİ PANELİ (SENİN ÖDEME ONAY & İSTATİSTİK PANELİN) -->
   <!-- ======================================================= -->
   <div id="superAdminDashboard" class="hidden space-y-5">
     <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">● Genel Yönetici Kontrol Merkezi</span>
-        <h2 class="text-xl font-extrabold text-slate-900">EFT / Havale Ödeme Onayları & İşletmeler</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Banka hesabınıza gelen ödemeleri kontrol edip paketi buradan onaylayın.</p>
+        <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">● Genel Yönetici Kontrol Merkezi (Genel Yönetici Hariç)</span>
+        <h2 class="text-xl font-extrabold text-slate-900">Kayıtlı Kullanıcılar, Aboneler & Ödeme Onayları</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Kayıtlı işletme ve şoför sayılarını inceleyin, seçenekli filtreleyin ve EFT/Havale onaylarını yönetin.</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <span id="superPendingCountBadge" class="text-xs font-bold px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">Onay Bekleyen Ödeme: 0</span>
@@ -696,13 +701,53 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </div>
     </div>
 
+    <!-- İSTATİSTİK KARTLARI (GENEL YÖNETİCİ HARİÇ) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="app-card p-4">
+        <p class="text-xs font-semibold text-slate-500">Kayıtlı İşletme</p>
+        <h3 id="statTotalCompanies" class="text-2xl font-extrabold text-slate-900 mt-1">0</h3>
+        <p id="statTotalDriversSub" class="text-[11px] text-slate-500 mt-0.5">0 kayıtlı şoför</p>
+      </div>
+      <div class="app-card p-4">
+        <p class="text-xs font-semibold text-slate-500">Abone Olan İşletme</p>
+        <h3 id="statSubscribedCompanies" class="text-2xl font-extrabold text-[#0b5ed7] mt-1">0</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Standart / Kurumsal</p>
+      </div>
+      <div class="app-card p-4">
+        <p class="text-xs font-semibold text-slate-500">Aktif İşletme</p>
+        <h3 id="statActiveCompanies" class="text-2xl font-extrabold text-emerald-600 mt-1">0</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Aktif abonelik veya 7 gün demo</p>
+      </div>
+      <div class="app-card p-4">
+        <p class="text-xs font-semibold text-slate-500">Ödeme Bekleyen</p>
+        <h3 id="statPendingPayments" class="text-2xl font-extrabold text-amber-600 mt-1">0</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">EFT / Havale onayı bekleyen</p>
+      </div>
+    </div>
+
     <div class="app-card p-5 space-y-3">
       <h3 class="text-lg font-extrabold text-slate-900">Onay Bekleyen EFT / Havale Bildirimleri</h3>
       <div id="superPendingPaymentsList" class="space-y-3"></div>
     </div>
 
-    <div class="app-card p-5 space-y-3">
-      <h3 class="text-lg font-extrabold text-slate-900">Kayıtlı Tüm İşletmeler</h3>
+    <!-- SEÇENEKLİ İŞLETME & KULLANICI LİSTESİ -->
+    <div class="app-card p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">Seçenekli Liste</span>
+          <h3 class="text-lg font-extrabold text-slate-900">Kayıtlı İşletmeler ve Şoförleri</h3>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-super-filter="all" class="btn-mini active-filter" onclick="setSuperFilter('all')">Tümü</button>
+          <button type="button" data-super-filter="subscribed" class="btn-mini" onclick="setSuperFilter('subscribed')">Abone Olanlar</button>
+          <button type="button" data-super-filter="active" class="btn-mini" onclick="setSuperFilter('active')">Aktif Olanlar</button>
+          <button type="button" data-super-filter="demo" class="btn-mini" onclick="setSuperFilter('demo')">7 Gün Demo</button>
+          <button type="button" data-super-filter="pending" class="btn-mini" onclick="setSuperFilter('pending')">Ödeme Bekleyen</button>
+          <button type="button" data-super-filter="expired" class="btn-mini" onclick="setSuperFilter('expired')">Süresi Dolmuş</button>
+        </div>
+      </div>
+
+      <input id="superSearchInput" class="app-field" placeholder="İşletme adı, kodu veya şoför adı/plakası ara...">
       <div id="superCompaniesList" class="space-y-2.5"></div>
     </div>
   </div>
@@ -773,7 +818,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
             </div>
           </div>
 
-          <!-- EFT / HAVALE ÖDEME BÖLÜMÜ (PLAN SEÇİLİP BUTONA BASILINCA AÇILIR) -->
           <div id="bankTransferBox" class="hidden bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -998,7 +1042,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 const TRIAL_DAYS = 7;
 
 /* =========================================================
-   GENEL YÖNETİCİ AYARLARI & SENİN BANKA BİLGİLERİN
+   GENEL YÖNETİCİ AYARLARI & BANKA BİLGİLERİ
 ========================================================= */
 const MASTER_ADMIN_PASS = "GENEL2026";
 const BANK_INFO = {
@@ -1096,6 +1140,21 @@ function normalizePlanKey(rawPlan){
   return "demo";
 }
 
+function isPaidPlanKey(planKey){
+  return planKey==="starter_monthly" || planKey==="starter_yearly" || planKey==="pro_monthly" || planKey==="pro_yearly";
+}
+
+function isCompanyActiveNow(comp){
+  const planKey=normalizePlanKey(comp.plan);
+  const now=Date.now();
+  if(isPaidPlanKey(planKey)){
+    if(comp.planExpiresAt && Number(comp.planExpiresAt)<now)return false;
+    return true;
+  }
+  const trialEnds=Number(comp.trialEndsAt)||(now+TRIAL_DAYS*86400000);
+  return trialEnds>=now;
+}
+
 const CARS={
   "Fiat":["Egea","Egea Cross","Linea","Doblo","Fiorino","Tipo"],
   "Renault":["Clio","Megane","Taliant","Captur","Kangoo"],
@@ -1123,6 +1182,7 @@ let activeCompanyId="AYKUT101";
 let activeDriver=null;
 let adminUnlocked=false;
 let superAdminUnlocked=false;
+let superFilterMode="all";
 let draftTransferPlan=null;
 let selectedPhotos=[];
 let syncInProgress=false;
@@ -2086,7 +2146,7 @@ $("superAdminLoginForm").onsubmit=async e=>{
   const pass=$("superAdminPassword").value;
   if(pass!==MASTER_ADMIN_PASS)return notify("Genel yönetici şifresi hatalı.");
   try{
-    await cloudGet("companies");
+    await Promise.all([cloudGet("companies"), cloudGet("drivers")]);
     superAdminUnlocked=true;
     adminUnlocked=false;
     stopLocationRefresh();
@@ -2215,8 +2275,18 @@ $("markPaymentSentBtn").onclick=async()=>{
 };
 
 /* =========================================================
-   GENEL YÖNETİCİ ONAY / RED İŞLEMLERİ
+   GENEL YÖNETİCİ ONAY / RED & SEÇENEKLİ LİSTE
 ========================================================= */
+function setSuperFilter(mode){
+  superFilterMode=mode;
+  document.querySelectorAll("[data-super-filter]").forEach(btn=>{
+    btn.classList.toggle("active-filter", btn.getAttribute("data-super-filter")===mode);
+  });
+  renderSuperAdmin();
+}
+window.setSuperFilter=setSuperFilter;
+if($("superSearchInput"))$("superSearchInput").oninput=()=>renderSuperAdmin();
+
 async function approveCompanyPayment(companyCode){
   const cid=normCode(companyCode);
   try{
@@ -2273,8 +2343,18 @@ async function rejectCompanyPayment(companyCode){
 
 function renderSuperAdmin(){
   if(!superAdminUnlocked)return;
-  const companies=data.companies || [];
+  const companies=(data.companies || []).filter(c=>c && normCode(c.id));
+  const drivers=(data.drivers || []).filter(d=>d && companies.some(c=>normCode(c.id)===normCode(d.companyId||"AYKUT101")));
+
+  const subscribedCount=companies.filter(c=>isPaidPlanKey(normalizePlanKey(c.plan))).length;
+  const activeCount=companies.filter(c=>isCompanyActiveNow(c)).length;
   const pending=companies.filter(c=>c.paymentRequest && c.paymentRequest.status==="pending_approval");
+
+  $("statTotalCompanies").textContent=String(companies.length);
+  $("statTotalDriversSub").textContent=`${drivers.length} kayıtlı şoför`;
+  $("statSubscribedCompanies").textContent=String(subscribedCount);
+  $("statActiveCompanies").textContent=String(activeCount);
+  $("statPendingPayments").textContent=String(pending.length);
   $("superPendingCountBadge").textContent=`Onay Bekleyen Ödeme: ${pending.length}`;
 
   $("superPendingPaymentsList").innerHTML=pending.length?pending.map(c=>{
@@ -2301,24 +2381,56 @@ function renderSuperAdmin(){
       </div>`;
   }).join(""):'<p class="text-xs text-slate-400">Şu an onay bekleyen EFT/Havale bildirimi yok.</p>';
 
-  $("superCompaniesList").innerHTML=companies.length?companies.map(c=>{
+  const q=($("superSearchInput")?.value||"").toLowerCase().trim();
+  const filteredCompanies=companies.filter(c=>{
+    const cid=normCode(c.id);
+    const pKey=normalizePlanKey(c.plan);
+    const isSub=isPaidPlanKey(pKey);
+    const isAct=isCompanyActiveNow(c);
+    const isPend=c.paymentRequest?.status==="pending_approval";
+
+    if(superFilterMode==="subscribed" && !isSub)return false;
+    if(superFilterMode==="active" && !isAct)return false;
+    if(superFilterMode==="demo" && isSub)return false;
+    if(superFilterMode==="pending" && !isPend)return false;
+    if(superFilterMode==="expired" && isAct)return false;
+
+    if(!q)return true;
+    const compDrivers=drivers.filter(d=>normCode(d.companyId||"AYKUT101")===cid);
+    const driverText=compDrivers.map(d=>`${d.name||""} ${d.plate||""} ${d.gmail||""}`).join(" ");
+    return `${c.name||""} ${cid} ${PLAN_CONFIG[pKey].label} ${driverText}`.toLowerCase().includes(q);
+  });
+
+  $("superCompaniesList").innerHTML=filteredCompanies.length?filteredCompanies.map(c=>{
+    const cid=normCode(c.id);
     const pKey=normalizePlanKey(c.plan);
     const cfg=PLAN_CONFIG[pKey];
+    const isSub=isPaidPlanKey(pKey);
+    const isAct=isCompanyActiveNow(c);
     const reqStatus=c.paymentRequest?.status;
+    const compDrivers=drivers.filter(d=>normCode(d.companyId||"AYKUT101")===cid);
+    const driverNames=compDrivers.map(d=>`${d.name} (${d.plate})`).join(", ");
+
+    let statusBadgeText=isAct?"● Aktif":"● Süresi Doldu";
+    let statusBadgeClass=isAct?"bg-emerald-50 text-emerald-700 border-emerald-200":"bg-rose-50 text-rose-700 border-rose-200";
+    if(reqStatus==="pending_approval"){
+      statusBadgeText="● Ödeme Onayı Bekliyor";
+      statusBadgeClass="bg-amber-50 text-amber-800 border-amber-200";
+    }
+
     return `
-      <div class="app-subcard p-3.5 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <b class="text-slate-900 text-sm">${safe(c.name)}</b>
-          <span class="text-xs text-slate-500 ml-1.5">Kod: <b>${safe(normCode(c.id))}</b></span>
-          <div class="text-xs text-slate-600 mt-0.5">Aktif Paket: <b>${safe(cfg.label)}</b></div>
+      <div class="app-subcard p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <b class="text-slate-900 text-sm">${safe(c.name)}</b>
+            <span class="text-xs font-bold text-[#0b5ed7] bg-blue-50 px-2 py-0.5 rounded">${safe(cid)}</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${isSub?"bg-indigo-50 text-indigo-700 border-indigo-200":"bg-slate-100 text-slate-600 border-slate-200"}">${isSub?"Abone":"Demo"}</span>
+          </div>
+          <div class="text-xs text-slate-600">Paket: <b>${safe(cfg.label)}</b> • Kayıtlı Şoför: <b>${compDrivers.length}</b>${driverNames?` (${safe(driverNames)})`:""}</div>
         </div>
-        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${
-          reqStatus==="pending_approval"
-            ? "bg-amber-50 text-amber-800 border-amber-200"
-            : "bg-emerald-50 text-emerald-700 border-emerald-200"
-        }">${reqStatus==="pending_approval"?"Ödeme Onayı Bekliyor":"Aktif"}</span>
+        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${statusBadgeClass}">${statusBadgeText}</span>
       </div>`;
-  }).join(""):'<p class="text-xs text-slate-400">Kayıtlı işletme yok.</p>';
+  }).join(""):'<p class="text-xs text-slate-400">Seçili filtreye uygun işletme bulunamadı.</p>';
 }
 
 window.approveCompanyPayment=approveCompanyPayment;
