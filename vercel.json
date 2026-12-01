@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/payments/create",
+      "destination": "/api/payments/create.js"
+    },
+    {
+      "source": "/api/payments/callback",
+      "destination": "/api/payments/callback.js"
+    },
+    {
+      "source": "/api/payments/webhook",
+      "destination": "/api/payments/webhook.js"
+    },
+    {
+      "source": "/api/payments/status",
+      "destination": "/api/payments/status.js"
+    }
+  ]
+}
