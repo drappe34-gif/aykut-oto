@@ -571,7 +571,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <button type="button" onclick="showMode('admin')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
           <div>
             <div class="font-bold text-[#0b5ed7] text-sm">🛡️ Dükkan / İşletme Yönetimi</div>
-            <div class="text-xs text-slate-500">7 gün demo / ücretli plan, harita, muayene ve kasa</div>
+            <div class="text-xs text-slate-500">7 gün demo / aylık-yıllık plan, harita, muayene ve kasa</div>
           </div>
           <span class="text-slate-400">›</span>
         </button>
@@ -620,7 +620,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <div id="adminBrandBadge" class="w-9 h-9 rounded-xl bg-[#0b5ed7] text-white font-black flex items-center justify-center text-sm shadow-sm">AO</div>
       <div>
         <div id="adminBrandTitle" class="font-extrabold text-slate-900 tracking-tight leading-none text-base">İŞLETME YÖNETİMİ</div>
-        <div class="text-[10px] text-slate-500 mt-0.5">7 Gün Ücretsiz Demo & Ücretli Plan • Canlı Takip • Muayene • Kasa</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">7 Gün Ücretsiz Demo & Ücretli Planlar • Canlı Takip • Muayene • Kasa</div>
       </div>
     </div>
     <button type="button" id="backToDriverBtn" class="btn-outline-light py-2 px-3 text-xs">
@@ -689,10 +689,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </div>
 
       <div id="planAlertBox" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
-        7 günlük ücretsiz kullanım süreniz doldu. Yeni kayıt ve şoför işlemleri için aşağıdan ücretli plana geçiş yapın.
+        7 günlük ücretsiz kullanım süreniz doldu. Yeni kayıt ve şoför işlemleri için aşağıdan Standart veya Kurumsal ücretli plana geçiş yapın.
       </div>
 
-      <div class="app-subcard p-3.5 space-y-3">
+      <div class="app-subcard p-3.5 space-y-3.5">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
           <div class="md:col-span-2">
             <label class="app-label">İşletme / Uygulama Adı</label>
@@ -703,19 +703,34 @@ button:disabled{opacity:.5;cursor:not-allowed}
           </div>
         </div>
 
-        <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">Abonelik & 7 Gün Demo Durumu</span>
-            <div id="planStatusText" class="text-sm font-bold text-slate-900 mt-0.5">7 Gün Ücretsiz Demo</div>
-            <div id="planUsageText" class="text-xs text-slate-500 mt-0.5">Şoför ve iş kotası kontrol ediliyor...</div>
+        <div class="pt-3 border-t border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">Abonelik & Fiyatlandırma</span>
+              <div id="planStatusText" class="text-sm font-bold text-slate-900 mt-0.5">7 Gün Ücretsiz Demo</div>
+              <div id="planUsageText" class="text-xs text-slate-500 mt-0.5">Şoför ve iş kotası kontrol ediliyor...</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="companyPlanSelect" class="app-field py-2 px-3 text-xs w-auto">
+                <option value="demo">Ücretsiz Demo • 7 Gün (0 TL)</option>
+                <option value="starter_monthly">Standart Aylık • 99,99 TL / ay (Max 5 Şoför)</option>
+                <option value="starter_yearly">Standart Yıllık • 79,99 TL / ay (959,88 TL/yıl • Max 5 Şoför)</option>
+                <option value="pro_monthly">Kurumsal Aylık • 249,99 TL / ay (Sınırsız Şoför)</option>
+                <option value="pro_yearly">Kurumsal Yıllık • 199,99 TL / ay (2.399,88 TL/yıl • Sınırsız Şoför)</option>
+              </select>
+              <button type="button" id="savePlanBtn" class="btn-dark-save py-2 px-3 text-xs">Planı Aktifleştir</button>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="companyPlanSelect" class="app-field py-2 px-3 text-xs w-auto">
-              <option value="demo">Ücretsiz Demo (7 Gün • Max 2 Şoför • Max 25 İş)</option>
-              <option value="starter">Ücretli Standart (Max 5 Şoför • Sınırsız İş)</option>
-              <option value="pro">Ücretli Kurumsal (Sınırsız Şoför & İş)</option>
-            </select>
-            <button type="button" id="savePlanBtn" class="btn-dark-save py-2 px-3 text-xs">Planı Aktifleştir</button>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-3">
+              <div class="font-bold text-slate-900">Standart Paket (Max 5 Şoför)</div>
+              <div class="text-slate-600 mt-1">Aylık: <b>99,99 TL</b> • Yıllık: <b>79,99 TL / ay</b> (Yıllık 959,88 TL)</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3">
+              <div class="font-bold text-slate-900">Kurumsal Paket (Sınırsız Şoför)</div>
+              <div class="text-slate-600 mt-1">Aylık: <b>249,99 TL</b> • Yıllık: <b>199,99 TL / ay</b> (Yıllık 2.399,88 TL)</div>
+            </div>
           </div>
         </div>
       </div>
@@ -958,10 +973,44 @@ const DEFAULT_COMPANIES=[{
 }];
 
 const PLAN_CONFIG={
-  demo:{label:`Ücretsiz Demo (${TRIAL_DAYS} Gün)`,maxDrivers:2,maxTrips:25},
-  starter:{label:"Ücretli Standart Plan",maxDrivers:5,maxTrips:Infinity},
-  pro:{label:"Ücretli Kurumsal Sınırsız Plan",maxDrivers:Infinity,maxTrips:Infinity}
+  demo:{
+    label:`Ücretsiz Demo (${TRIAL_DAYS} Gün)`,
+    priceText:"0 TL (7 Gün)",
+    maxDrivers:2,
+    maxTrips:25
+  },
+  starter_monthly:{
+    label:"Standart Paket (Aylık)",
+    priceText:"99,99 TL / ay",
+    maxDrivers:5,
+    maxTrips:Infinity
+  },
+  starter_yearly:{
+    label:"Standart Paket (Yıllık)",
+    priceText:"79,99 TL / ay (959,88 TL / yıl)",
+    maxDrivers:5,
+    maxTrips:Infinity
+  },
+  pro_monthly:{
+    label:"Kurumsal Paket (Aylık)",
+    priceText:"249,99 TL / ay",
+    maxDrivers:Infinity,
+    maxTrips:Infinity
+  },
+  pro_yearly:{
+    label:"Kurumsal Paket (Yıllık)",
+    priceText:"199,99 TL / ay (2.399,88 TL / yıl)",
+    maxDrivers:Infinity,
+    maxTrips:Infinity
+  }
 };
+
+function normalizePlanKey(rawPlan){
+  if(PLAN_CONFIG[rawPlan])return rawPlan;
+  if(rawPlan==="starter")return "starter_monthly";
+  if(rawPlan==="pro")return "pro_monthly";
+  return "demo";
+}
 
 const CARS={
   "Fiat":["Egea","Egea Cross","Linea","Doblo","Fiorino","Tipo"],
@@ -1087,7 +1136,7 @@ function applyCompanyBranding(comp){
 
 function getPlanEvaluation(companyId){
   const comp=getCompany(companyId);
-  const planKey=PLAN_CONFIG[comp.plan]?comp.plan:"demo";
+  const planKey=normalizePlanKey(comp.plan);
   const cfg=PLAN_CONFIG[planKey];
   const trialEnds=Number(comp.trialEndsAt)||(Date.now()+TRIAL_DAYS*86400000);
   const remainingDays=Math.ceil((trialEnds-Date.now())/86400000);
@@ -1107,7 +1156,7 @@ function getPlanEvaluation(companyId){
 function checkCanWrite(companyId, kind="trip"){
   const ev=getPlanEvaluation(companyId);
   if(ev.expired){
-    return {ok:false,msg:`${TRIAL_DAYS} günlük ücretsiz deneme süreniz doldu. Yönetici panelinden ücretli plana geçebilirsiniz.`};
+    return {ok:false,msg:`${TRIAL_DAYS} günlük ücretsiz deneme süreniz doldu. Yönetici panelinden Standart veya Kurumsal ücretli plana geçebilirsiniz.`};
   }
   if(kind==="driver" && ev.driverCount>=ev.cfg.maxDrivers){
     return {ok:false,msg:`Mevcut planınızda en fazla ${ev.cfg.maxDrivers} şoför ekleyebilirsiniz.`};
@@ -1951,7 +2000,7 @@ $("saveCompanyNameBtn").onclick=async()=>{
 };
 
 $("savePlanBtn").onclick=async()=>{
-  const nextPlan=$("companyPlanSelect").value;
+  const nextPlan=normalizePlanKey($("companyPlanSelect").value);
   try{
     await cloudGet("companies");
     const cid=normCode(activeCompanyId);
@@ -1963,7 +2012,7 @@ $("savePlanBtn").onclick=async()=>{
     }:c);
     await cloudSave("companies",updated);
     renderAdmin();
-    notify("İşletme planı güncellendi.");
+    notify(`${PLAN_CONFIG[nextPlan].label} (${PLAN_CONFIG[nextPlan].priceText}) aktif edildi.`);
   }catch(err){notify("Plan güncellenemedi: "+err.message)}
 };
 
@@ -2212,7 +2261,7 @@ function renderAdmin(){
   const maxTText=Number.isFinite(ev.cfg.maxTrips)?ev.cfg.maxTrips:"Sınırsız";
   const demoInfo=ev.planKey==="demo"
     ? (ev.expired ? ` • ${TRIAL_DAYS} Günlük Demo Süresi Doldu` : ` • Kalan Süre: ${Math.max(0,ev.remainingDays)} Gün`)
-    : " • Ücretli Plan Aktif";
+    : ` • ${ev.cfg.priceText}`;
   $("planStatusText").textContent=`${ev.cfg.label}${demoInfo}`;
   $("planUsageText").textContent=`Şoför kullanımı: ${ev.driverCount} / ${maxDText} • İş kaydı: ${ev.tripCount} / ${maxTText}`;
 
