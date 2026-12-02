@@ -206,6 +206,7 @@ body.admin-mode{padding-bottom:36px}
 button:disabled{opacity:.5;cursor:not-allowed}
 #vehicleMap{height:380px;width:100%;border-radius:14px;z-index:1;background:#e2e8f0;border:1px solid #cbd5e1}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#ffffff;color:#0f172a}
+#iyzipay-checkout-form{margin-top:12px}
 </style>
 </head>
 <body class="min-h-screen">
@@ -578,7 +579,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <button type="button" onclick="showMode('admin')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
           <div>
             <div class="font-bold text-[#0b5ed7] text-sm">🛡️ Dükkan / İşletme Yönetimi</div>
-            <div class="text-xs text-slate-500">7 gün demo / EFT-Havale plan, harita, muayene ve kasa</div>
+            <div class="text-xs text-slate-500">7 gün demo / iyzico & EFT-Havale plan, harita, muayene ve kasa</div>
           </div>
           <span class="text-slate-400">›</span>
         </button>
@@ -627,7 +628,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <div id="adminBrandBadge" class="w-9 h-9 rounded-xl bg-[#0b5ed7] text-white font-black flex items-center justify-center text-sm shadow-sm">AO</div>
       <div>
         <div id="adminBrandTitle" class="font-extrabold text-slate-900 tracking-tight leading-none text-base">İŞLETME YÖNETİMİ</div>
-        <div class="text-[10px] text-slate-500 mt-0.5">Tek Kullanımlık 7 Gün Demo • EFT/Havale Onaylı Paketler • Canlı Takip • Muayene • Kasa</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Tek Kullanımlık 7 Gün Demo • iyzico & EFT/Havale Paketler • Canlı Takip • Muayene • Kasa</div>
       </div>
     </div>
     <button type="button" id="backToDriverBtn" class="btn-outline-light py-2 px-3 text-xs">
@@ -781,7 +782,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </div>
 
       <div id="planAlertBox" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
-        Tek kullanımlık 7 günlük ücretsiz kullanım süreniz doldu. Yeni kayıt ve şoför işlemleri için aşağıdan Standart veya Kurumsal paket seçip EFT/Havale ile ödeme bildirimi gönderin.
+        Tek kullanımlık 7 günlük ücretsiz kullanım süreniz doldu. Yeni kayıt ve şoför işlemleri için aşağıdan Standart veya Kurumsal paket seçip iyzico ile online ödeme veya EFT/Havale bildirimi yapabilirsiniz.
       </div>
 
       <div class="app-subcard p-3.5 space-y-3.5">
@@ -798,7 +799,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <div class="pt-3 border-t border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">Abonelik & Fiyatlandırma</span>
+              <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">Abonelik & Fiyatlandırma (iyzico + EFT/Havale)</span>
               <div id="planStatusText" class="text-sm font-bold text-slate-900 mt-0.5">7 Gün Ücretsiz Demo</div>
               <div id="planUsageText" class="text-xs text-slate-500 mt-0.5">Şoför ve iş kotası kontrol ediliyor...</div>
             </div>
@@ -810,7 +811,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
                 <option value="pro_monthly">Kurumsal Aylık • 249,99 TL / ay (Sınırsız Şoför)</option>
                 <option value="pro_yearly">Kurumsal Yıllık • 199,99 TL / ay (2.399,88 TL/yıl • Sınırsız Şoför)</option>
               </select>
-              <button type="button" id="savePlanBtn" class="btn-dark-save py-2 px-3 text-xs">Planı Aktifleştir</button>
+              <button type="button" id="payWithIyzicoBtn" class="btn-primary-blue py-2 px-3.5 text-xs">iyzico ile Online Öde</button>
+              <button type="button" id="savePlanBtn" class="btn-dark-save py-2 px-3 text-xs">EFT / Havale ile Öde</button>
             </div>
           </div>
 
@@ -824,6 +826,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
               <div class="text-slate-600 mt-1">Aylık: <b>249,99 TL</b> • Yıllık: <b>199,99 TL / ay</b> (Yıllık 2.399,88 TL)</div>
             </div>
           </div>
+
+          <!-- iyzico Checkout Form Konteyneri -->
+          <div id="iyzipay-checkout-form"></div>
 
           <div id="bankTransferBox" class="hidden bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1381,7 +1386,7 @@ function getPlanEvaluation(companyId){
 function checkCanWrite(companyId, kind="trip"){
   const ev=getPlanEvaluation(companyId);
   if(ev.expired){
-    return {ok:false,msg:`Tek kullanımlık ${TRIAL_DAYS} günlük deneme süreniz doldu. Yönetici panelinden paket seçip EFT/Havale ile ödeme onayı alabilirsiniz.`};
+    return {ok:false,msg:`Tek kullanımlık ${TRIAL_DAYS} günlük deneme süreniz doldu. Yönetici panelinden paket seçip iyzico veya EFT/Havale ile ödeme onayı alabilirsiniz.`};
   }
   if(kind==="driver" && ev.driverCount>=ev.cfg.maxDrivers){
     return {ok:false,msg:`Mevcut planınızda en fazla ${ev.cfg.maxDrivers} şoför ekleyebilirsiniz.`};
@@ -1391,6 +1396,126 @@ function checkCanWrite(companyId, kind="trip"){
   }
   return {ok:true};
 }
+
+/* =========================================================
+   IYZICO ONLINE ÖDEME & DURUM SORGULAMA
+========================================================= */
+function injectIyzicoCheckoutHtml(checkoutHtmlContent){
+  const container=$("iyzipay-checkout-form");
+  if(!container)return;
+  container.innerHTML="";
+  if(!checkoutHtmlContent)return;
+
+  const tempDiv=document.createElement("div");
+  tempDiv.innerHTML=checkoutHtmlContent;
+
+  const scripts=Array.from(tempDiv.querySelectorAll("script"));
+  scripts.forEach(s=>s.remove());
+  container.appendChild(tempDiv);
+
+  scripts.forEach(oldScript=>{
+    const newScript=document.createElement("script");
+    Array.from(oldScript.attributes).forEach(attr=>newScript.setAttribute(attr.name,attr.value));
+    if(oldScript.textContent)newScript.textContent=oldScript.textContent;
+    container.appendChild(newScript);
+  });
+}
+
+async function startIyzicoPayment(){
+  const rawVal=$("companyPlanSelect").value;
+  if(!rawVal || rawVal==="demo"){
+    return notify("Lütfen Standart veya Kurumsal paket seçin.");
+  }
+  const planCode=normalizePlanKey(rawVal);
+  const comp=getCompany(activeCompanyId);
+  const cid=normCode(comp.id);
+  const btn=$("payWithIyzicoBtn");
+  if(btn)btn.disabled=true;
+
+  try{
+    notify("iyzico ödeme formu hazırlanıyor...");
+    const res=await fetch("/api/payments/create",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        provider:"iyzico",
+        planCode,
+        companyId:cid,
+        companyName:comp.name || "",
+        email:comp.email || "",
+        phone:comp.phone || ""
+      })
+    });
+    const payload=await res.json().catch(()=>({}));
+    if(!res.ok || payload.ok===false){
+      throw new Error(payload.error || payload.message || "iyzico ödeme başlatılamadı.");
+    }
+
+    const orderId=payload.orderId || payload.token || "";
+    if(orderId){
+      localStorage.setItem("aykut_iyzico_last_order",JSON.stringify({orderId,companyId:cid,planCode,ts:Date.now()}));
+    }
+
+    if(payload.checkoutFormContent){
+      injectIyzicoCheckoutHtml(payload.checkoutFormContent);
+      notify("iyzico ödeme formu yüklendi. Kart bilgilerinizi girip ödemeyi tamamlayabilirsiniz.");
+    }else if(payload.paymentPageUrl){
+      window.location.href=payload.paymentPageUrl;
+    }else{
+      notify("Ödeme talebi oluşturuldu. Durum kontrol ediliyor...");
+      await checkIyzicoPaymentStatus(orderId,cid);
+    }
+  }catch(err){
+    notify("iyzico ödeme hatası: "+err.message);
+  }finally{
+    if(btn)btn.disabled=false;
+  }
+}
+
+async function checkIyzicoPaymentStatus(orderId="", companyId=""){
+  const savedRaw=(()=>{
+    try{return JSON.parse(localStorage.getItem("aykut_iyzico_last_order")||"null")}catch(e){return null}
+  })();
+  const oid=orderId || (savedRaw && savedRaw.orderId) || "";
+  const cid=normCode(companyId || (savedRaw && savedRaw.companyId) || activeCompanyId);
+  if(!oid && !cid)return;
+
+  const qs=new URLSearchParams();
+  if(oid)qs.set("orderId",oid);
+  if(cid)qs.set("companyId",cid);
+
+  try{
+    const res=await fetch(`/api/payments/status?${qs.toString()}`,{cache:"no-store"});
+    if(!res.ok)return;
+    const st=await res.json().catch(()=>({}));
+    const statusText=String(st.status || st.paymentStatus || "").toLowerCase();
+
+    if(statusText==="paid" || statusText==="success" || statusText==="approved" || st.activated===true){
+      await cloudGet("companies");
+      if(st.planCode){
+        const pKey=normalizePlanKey(st.planCode);
+        const days=pKey.endsWith("_yearly")?365:30;
+        const now=Date.now();
+        data.companies=data.companies.map(c=>normCode(c.id)===cid?{
+          ...c,
+          plan:pKey,
+          demoUsed:true,
+          planActivatedAt:now,
+          planExpiresAt:st.expiresAt ? Number(st.expiresAt) : (now+days*86400000),
+          paymentRequest:{...(c.paymentRequest||{}),status:"approved",provider:"iyzico",approvedAt:now}
+        }:c);
+        await cloudSave("companies",data.companies);
+      }
+      localStorage.removeItem("aykut_iyzico_last_order");
+      if(adminUnlocked)renderAdmin();
+      notify("iyzico ödemeniz onaylandı ve aboneliğiniz aktif edildi!");
+    }else if(statusText==="failed" || statusText==="error" || statusText==="cancelled"){
+      notify("iyzico ödemesi tamamlanamadı veya iptal edildi.");
+    }
+  }catch(e){}
+}
+
+if($("payWithIyzicoBtn"))$("payWithIyzicoBtn").onclick=startIyzicoPayment;
 
 /* =========================================================
    SAYFA YENİLEMEDEN CANLI EŞİTLEME
@@ -2271,6 +2396,7 @@ $("adminLogout").onclick=()=>{
   adminUnlocked=false;
   draftTransferPlan=null;
   $("bankTransferBox").classList.add("hidden");
+  injectIyzicoCheckoutHtml("");
   stopLocationRefresh();
   $("adminDashboard").classList.add("hidden");
   $("adminLoginBox").classList.remove("hidden");
@@ -2980,6 +3106,12 @@ showMode("driver");
 renderDriver();
 syncLiveChanges(false).then(()=>{
   if(activeDriver)startDriverTracking();
+  const params=new URLSearchParams(window.location.search);
+  const urlOrderId=params.get("orderId") || params.get("token") || "";
+  const urlCompanyId=params.get("companyId") || "";
+  if(urlOrderId || params.get("paymentStatus")){
+    checkIyzicoPaymentStatus(urlOrderId, urlCompanyId);
+  }
 });
 
 setInterval(()=>{
