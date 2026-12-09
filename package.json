@@ -1,0 +1,10 @@
+{
+  "name": "aykut-oto-cekici-security-kit",
+  "private": true,
+  "scripts": {
+    "functions:install": "npm --prefix functions install",
+    "functions:lint": "npm --prefix functions run lint",
+    "deploy:functions": "firebase deploy --only functions",
+    "deploy:rules": "firebase deploy --only database"
+  }
+}
