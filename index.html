@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta id="appleAppTitleMeta" name="apple-mobile-web-app-title" content="Oto Çekici & İş">
-<title id="pageTitle">Oto Çekici & İş Takibi | Sürücü & Yönetici Paneli</title>
+<title id="pageTitle">Oto Çekici & İş Takibi | Dijital Çekici & Filo Yönetim Platformu</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -19,9 +19,9 @@ body{
   background-color:#f2f4f8;
   color:#1e293b;
   margin:0;
-  padding-bottom:84px;
+  padding-bottom:36px;
 }
-body.admin-mode{padding-bottom:36px}
+body.driver-logged-in{padding-bottom:84px}
 
 .app-card{
   background:#ffffff;
@@ -80,6 +80,7 @@ body.admin-mode{padding-bottom:36px}
   justify-content:center;
   gap:6px;
   cursor:pointer;
+  transition:background .15s;
 }
 .btn-primary-blue:hover{background:#094db1}
 .btn-outline-light{
@@ -95,6 +96,7 @@ body.admin-mode{padding-bottom:36px}
   justify-content:center;
   gap:6px;
   cursor:pointer;
+  transition:background .15s;
 }
 .btn-outline-light:hover{background:#f1f5f9}
 .btn-mini{
@@ -154,6 +156,35 @@ body.admin-mode{padding-bottom:36px}
   cursor:pointer;
 }
 
+.top-nav-btn{
+  padding:8px 13px;
+  border-radius:11px;
+  font-size:12px;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  cursor:pointer;
+  transition:all .15s;
+  border:1px solid transparent;
+  white-space:nowrap;
+}
+.top-nav-btn.inactive{
+  background:#f8fafc;
+  color:#334155;
+  border-color:#e2e8f0;
+}
+.top-nav-btn.inactive:hover{
+  background:#eef2ff;
+  color:#0b5ed7;
+  border-color:#c7d2fe;
+}
+.top-nav-btn.active{
+  background:#0b5ed7;
+  color:#ffffff;
+  box-shadow:0 2px 8px rgba(11,94,215,0.25);
+}
+
 .bottom-nav{
   position:fixed;
   bottom:0;
@@ -211,10 +242,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </head>
 <body class="min-h-screen">
 
-<div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-md bg-slate-900 text-white border border-slate-700 rounded-2xl p-4 text-sm shadow-2xl whitespace-pre-line"></div>
+<div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[120] w-[92%] max-w-md bg-slate-900 text-white border border-slate-700 rounded-2xl p-4 text-sm shadow-2xl whitespace-pre-line"></div>
 
-<!-- ÖZEL ONAY / SEBEP MODALI (MOBİL & WEBVIEW UYUMLU) -->
-<div id="customDialogOverlay" class="hidden fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+<!-- ÖZEL ONAY / SEBEP MODALI -->
+<div id="customDialogOverlay" class="hidden fixed inset-0 z-[130] bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
   <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
     <div>
       <h3 id="customDialogTitle" class="text-base font-extrabold text-slate-900">Onay</h3>
@@ -231,37 +262,269 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </div>
 
 <!-- ========================================================= -->
-<!-- 1. SÜRÜCÜ MOBİL PANELİ (TAM İZOLE)                        -->
+<!-- SABİT ÜST PORTAL & ÜYELİK NAVİGASYON BARI                 -->
 <!-- ========================================================= -->
-<section id="driverSection" class="w-full min-h-screen flex flex-col">
+<header class="w-full bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <!-- Marka / Logo -->
+    <button type="button" onclick="navigateTo('landing')" class="flex items-center gap-2.5 text-left min-w-0 cursor-pointer">
+      <div id="globalBrandBadge" class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0b5ed7] to-blue-800 text-white font-black flex items-center justify-center text-sm shadow-sm shrink-0">OÇ</div>
+      <div class="min-w-0">
+        <div id="globalBrandTitle" class="font-extrabold text-slate-900 tracking-tight leading-none text-base truncate">OTO ÇEKİCİ & İŞ TAKİBİ</div>
+        <div class="text-[10px] font-bold text-[#0b5ed7] tracking-widest mt-1">7/24 KURTARMA & FİLO PLATFORMU</div>
+      </div>
+    </button>
 
-  <header class="w-full bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div id="driverBrandBadge" class="w-9 h-9 rounded-xl bg-[#0b5ed7] text-white font-black flex items-center justify-center text-sm shadow-sm shrink-0">AO</div>
-        <div class="min-w-0">
-          <div id="driverBrandTitle" class="font-extrabold text-slate-900 tracking-tight leading-none text-base truncate">İŞ & ÇEKİCİ PANELİ</div>
-          <div class="text-[10px] font-bold text-[#0b5ed7] tracking-widest mt-0.5">SÜRÜCÜ PORTALI</div>
+    <!-- Üst Portal Butonları + Seçenekli Üyelik Menüsü -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" id="navBtnLanding" onclick="navigateTo('landing')" class="top-nav-btn active">
+        <span>🏠</span> Ana Sayfa
+      </button>
+
+      <button type="button" id="navBtnDriver" onclick="navigateTo('driver_login')" class="top-nav-btn inactive">
+        <span>🚛</span> Şoför Portalı
+      </button>
+
+      <button type="button" id="navBtnCompany" onclick="navigateTo('company_login')" class="top-nav-btn inactive">
+        <span>🏢</span> İşletme Portalı
+      </button>
+
+      <!-- Üyelik Seçenekli Dropdown Buton -->
+      <div class="relative" id="membershipDropdownWrapper">
+        <button type="button" id="navBtnMembership" onclick="toggleMembershipMenu(event)" class="top-nav-btn inactive">
+          <span>✍️</span> Üyelik
+          <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+
+        <div id="membershipDropdownMenu" class="hidden absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 z-50 space-y-1">
+          <button type="button" onclick="selectMembershipOption('driver_register')" class="w-full text-left p-2.5 rounded-xl hover:bg-blue-50 transition flex items-start gap-2.5">
+            <span class="text-lg leading-none mt-0.5">🚛</span>
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">Şoför Üyeliği</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">İşletme koduyla şoför hesabı oluştur</div>
+            </div>
+          </button>
+          <button type="button" onclick="selectMembershipOption('company_register')" class="w-full text-left p-2.5 rounded-xl hover:bg-blue-50 transition flex items-start gap-2.5">
+            <span class="text-lg leading-none mt-0.5">🏢</span>
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">İşletme Üyeliği</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Dükkan aç & 7 gün ücretsiz demo başlat</div>
+            </div>
+          </button>
+          <div class="border-t border-slate-100 my-1"></div>
+          <button type="button" onclick="selectMembershipOption('status_check')" class="w-full text-left p-2 rounded-xl hover:bg-slate-50 transition flex items-center gap-2 text-xs font-bold text-[#0b5ed7]">
+            <span>🔍</span> Başvuru Durumu Sorgula
+          </button>
         </div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <span id="cloudStatus" class="text-[10px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">Canlı</span>
-        <button type="button" id="switchToAdminTop" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200">Yönetici</button>
+
+      <button type="button" id="navBtnSuperAdmin" onclick="navigateTo('super_login')" class="top-nav-btn inactive">
+        <span>🛡️</span> Genel Yönetici
+      </button>
+
+      <span id="cloudStatus" class="text-[10px] px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">Canlı</span>
+    </div>
+  </div>
+</header>
+
+<!-- ========================================================= -->
+<!-- 0. ANA SAYFA KARŞILAMA & HAKKIMIZDA VİTRİNİ               -->
+<!-- ========================================================= -->
+<section id="landingSection" class="max-w-6xl mx-auto px-4 pt-6 pb-12 space-y-8">
+
+  <!-- HERO KARŞILAMA ALANI -->
+  <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-[#0b5ed7] text-white p-6 sm:p-10 md:p-12 shadow-xl">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-7 space-y-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-blue-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          7/24 Oto Çekici, Yol Yardım & Filo Yönetim Sistemi
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight">
+          Çekici Filoları ve Şoförler İçin <span class="text-amber-400">Tek Merkezden</span> Dijital Kontrol
+        </h1>
+
+        <p class="text-sm sm:text-base text-blue-100/90 leading-relaxed max-w-2xl">
+          Oto kurtarma, kayar kasa, ahtapot çekici ve yol yardım operasyonlarınızı kağıt-kalem karmaşasından kurtarın. Anlık GPS konum takibi, fotoğraflı sefer kayıtları, muayene uyarıları ve cari-kasa hesaplarınız tek platformda.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button type="button" onclick="navigateTo('driver_login')" class="px-5 py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-lg transition flex items-center gap-2">
+            <span>🚛</span> Şoför Portalına Gir
+          </button>
+          <button type="button" onclick="navigateTo('company_login')" class="px-5 py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-sm shadow-lg transition flex items-center gap-2">
+            <span>🏢</span> İşletme Portalına Gir
+          </button>
+          <button type="button" onclick="navigateTo('company_register')" class="px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm transition">
+            7 Gün Ücretsiz İşletme Aç
+          </button>
+        </div>
+      </div>
+
+      <!-- SAĞ TARAF ÖZET KART -->
+      <div class="lg:col-span-5">
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <div>
+              <div class="text-xs font-bold text-amber-300 uppercase">Canlı Operasyon Özeti</div>
+              <div class="text-base font-extrabold text-white mt-0.5">Hızlı Başlangıç & Portallar</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold">Bulut Senkron</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="bg-slate-950/40 border border-white/10 rounded-xl p-3">
+              <div class="text-blue-200">Canlı GPS Takip</div>
+              <div class="text-lg font-extrabold text-white mt-1">Anlık Harita</div>
+              <div class="text-[11px] text-blue-200/80 mt-0.5">Çevrimiçi araç konumu</div>
+            </div>
+            <div class="bg-slate-950/40 border border-white/10 rounded-xl p-3">
+              <div class="text-blue-200">Sefer & Fotoğraf</div>
+              <div class="text-lg font-extrabold text-white mt-1">8 Fotoğraf</div>
+              <div class="text-[11px] text-blue-200/80 mt-0.5">Yükleme-teslim kanıtı</div>
+            </div>
+            <div class="bg-slate-950/40 border border-white/10 rounded-xl p-3">
+              <div class="text-blue-200">Muayene Kontrol</div>
+              <div class="text-lg font-extrabold text-amber-300 mt-1">Otomatik Uyarı</div>
+              <div class="text-[11px] text-blue-200/80 mt-0.5">TÜVTÜRK gün sayacı</div>
+            </div>
+            <div class="bg-slate-950/40 border border-white/10 rounded-xl p-3">
+              <div class="text-blue-200">Deneme Fırsatı</div>
+              <div class="text-lg font-extrabold text-emerald-300 mt-1">7 Gün Demo</div>
+              <div class="text-[11px] text-blue-200/80 mt-0.5">Hızlı işletme kurulumu</div>
+            </div>
+          </div>
+
+          <div class="pt-1 flex flex-wrap gap-2">
+            <button type="button" onclick="navigateTo('driver_register')" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600/80 hover:bg-blue-600 border border-blue-400/30 text-xs font-bold text-white text-center">
+              + Şoför Üyeliği Başvurusu
+            </button>
+            <button type="button" onclick="navigateTo('status_check')" class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">
+              🔍 Başvuru Sorgula
+            </button>
+          </div>
+        </div>
       </div>
     </div>
-  </header>
+  </div>
+
+  <!-- HAKKIMIZDA BÖLÜMÜ -->
+  <div class="app-card p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+    <div class="lg:col-span-7 space-y-3.5">
+      <span class="inline-block text-xs font-extrabold text-[#0b5ed7] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full uppercase tracking-wider">
+        Hakkımızda
+      </span>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+        Oto Kurtarma ve Yol Yardım Sektörünün İhtiyaçlarına Özel Geliştirildi
+      </h2>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        <b>Oto Çekici & İş Takibi Platformu</b>; sahada 7/24 kesintisiz hizmet veren oto çekici işletmeleri, kurtarma filoları ve profesyonel şoförler arasındaki iletişimi hızlandırmak amacıyla kurulmuş yeni nesil bir operasyon ve muhasebe sistemidir.
+      </p>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Amacımız; telefon trafiğiyle kaybolan iş emirlerini, unutulan araç muayene tarihlerini, fiş-fatura karmaşasını ve tahsilat takiplerini ortadan kaldırarak hem işletme sahiplerine hem de direksiyon başındaki şoförlere şeffaf, hızlı ve güvenilir bir dijital çalışma alanı sunmaktır.
+      </p>
+    </div>
+
+    <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="app-subcard p-4 space-y-1.5">
+        <div class="text-xl">📍</div>
+        <h3 class="font-bold text-slate-900 text-sm">Canlı Saha Takibi</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">Hangi çekicinin nerede olduğunu harita üzerinden saniyeler içinde görün, en yakın aracı yönlendirin.</p>
+      </div>
+      <div class="app-subcard p-4 space-y-1.5">
+        <div class="text-xl">📸</div>
+        <h3 class="font-bold text-slate-900 text-sm">Hasarsızlık Kanıtı</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">Çekilen aracın alım ve teslim anına ait 8 adede kadar fotoğrafı doğrudan iş kaydına ekleyin.</p>
+      </div>
+      <div class="app-subcard p-4 space-y-1.5">
+        <div class="text-xl">🧾</div>
+        <h3 class="font-bold text-slate-900 text-sm">Cari & Kasa Kontrolü</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">Sigorta şirketleri, anlaşmalı firmalar, yakıt-HGS giderleri ve personel maaşlarını tek ekranda yönetin.</p>
+      </div>
+      <div class="app-subcard p-4 space-y-1.5">
+        <div class="text-xl">🛡️</div>
+        <h3 class="font-bold text-slate-900 text-sm">İki Kademeli Güvenlik</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">Genel Yönetici ve İşletme Yöneticisi onay zinciriyle yetkisiz erişimlere karşı tam koruma.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HİZMET & MODÜL KARTLARI -->
+  <div class="space-y-4">
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <span class="text-xs font-extrabold text-[#0b5ed7] uppercase tracking-wider">Platform Modülleri</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Kimler İçin Ne Sunuyoruz?</h2>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="app-card p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#0b5ed7] flex items-center justify-center text-lg font-bold">🚛</div>
+          <h3 class="text-base font-extrabold text-slate-900">Şoför Mobil Portalı</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Şoförler kendilerine atanan görevleri anında görür, kabul eder, çekilen araç marka-model-plaka ve fotoğraflarını girer, yakıt ve HGS giderlerini kolayca işler.
+          </p>
+        </div>
+        <div class="flex gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="navigateTo('driver_login')" class="btn-primary-blue py-2 px-3 text-xs flex-1">Şoför Girişi</button>
+          <button type="button" onclick="navigateTo('driver_register')" class="btn-outline-light py-2 px-3 text-xs">Üye Ol</button>
+        </div>
+      </div>
+
+      <div class="app-card p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg font-bold">🏢</div>
+          <h3 class="text-base font-extrabold text-slate-900">İşletme Yönetim Paneli</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Filo sahipleri canlı GPS haritasından araçlarını izler, şoför başvurularını onaylar, iş gönderir, fenni muayene tarihlerini ve net kasa kârlılığını takip eder.
+          </p>
+        </div>
+        <div class="flex gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="navigateTo('company_login')" class="btn-primary-blue py-2 px-3 text-xs flex-1">İşletme Girişi</button>
+          <button type="button" onclick="navigateTo('company_register')" class="btn-outline-light py-2 px-3 text-xs">7 Gün Demo</button>
+        </div>
+      </div>
+
+      <div class="app-card p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-lg font-bold">🛡️</div>
+          <h3 class="text-base font-extrabold text-slate-900">Genel Yönetim & Abonelik</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Yeni işletme başvurularının aktivasyonu, 7 günlük ücretsiz deneme yönetimi, iyzico online ödeme ve EFT/Havale abonelik onayları tek merkezden kontrol edilir.
+          </p>
+        </div>
+        <div class="flex gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="navigateTo('super_login')" class="btn-dark-save py-2 px-3 text-xs flex-1">Genel Yönetici</button>
+          <button type="button" onclick="navigateTo('status_check')" class="btn-outline-light py-2 px-3 text-xs">Durum Sorgula</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ========================================================= -->
+<!-- 1. SÜRÜCÜ MOBİL PANELİ                                    -->
+<!-- ========================================================= -->
+<section id="driverSection" class="hidden w-full min-h-screen flex flex-col">
 
   <div id="driverAuth" class="w-full max-w-lg mx-auto p-4 flex-1 flex flex-col justify-center">
     <div class="app-card p-6 space-y-5 md:shadow-md">
-      <div>
-        <span class="text-xs font-bold text-[#0b5ed7] uppercase tracking-wider">Sürücü Portalı</span>
-        <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Hoş Geldiniz</h2>
-        <p class="text-xs text-slate-500 mt-1">İşletme kodunuz ve sürücü bilgilerinizle giriş yapın veya başvurun.</p>
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold text-[#0b5ed7] uppercase tracking-wider">Sürücü Portalı</span>
+          <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Şoför Girişi & Üyelik</h2>
+          <p class="text-xs text-slate-500 mt-1">İşletme kodunuz ve sürücü bilgilerinizle giriş yapın veya başvurun.</p>
+        </div>
+        <button type="button" onclick="navigateTo('landing')" class="btn-mini shrink-0">‹ Ana Sayfa</button>
       </div>
 
       <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
         <button id="loginTab" type="button" class="py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">Giriş Yap</button>
-        <button id="registerTab" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-500">Üye Ol</button>
+        <button id="registerTab" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-500">Şoför Üyeliği</button>
         <button id="driverStatusTab" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-500">Başvuru Sorgula</button>
       </div>
 
@@ -278,7 +541,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
           <label class="app-label">Şifre</label>
           <input id="loginPassword" class="app-field" type="password" required autocomplete="current-password" placeholder="••••••">
         </div>
-        <button class="btn-primary-blue w-full py-3" type="submit">Giriş Yap</button>
+        <button class="btn-primary-blue w-full py-3" type="submit">Şoför Paneline Giriş Yap</button>
       </form>
 
       <form id="driverRegisterForm" class="hidden space-y-3">
@@ -312,7 +575,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
           <label class="app-label">Şifre <span class="text-rose-500">*</span></label>
           <input id="regPassword" class="app-field" type="password" minlength="4" required placeholder="En az 4 karakter">
         </div>
-        <button class="btn-primary-blue w-full py-3" type="submit">Üyelik Başvurusu Gönder</button>
+        <button class="btn-primary-blue w-full py-3" type="submit">Şoför Üyelik Başvurusu Gönder</button>
       </form>
 
       <form id="driverStatusCheckForm" class="hidden space-y-3.5">
@@ -626,10 +889,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
           </div>
           <span class="text-slate-400">›</span>
         </button>
-        <button type="button" onclick="showMode('admin')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
+        <button type="button" onclick="navigateTo('landing')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
           <div>
-            <div class="font-bold text-[#0b5ed7] text-sm">🛡️ Dükkan / İşletme Yönetimi</div>
-            <div class="text-xs text-slate-500">7 gün demo / iyzico & EFT-Havale plan, harita, muayene ve kasa</div>
+            <div class="font-bold text-slate-800 text-sm">🏠 Platform Ana Sayfası</div>
+            <div class="text-xs text-slate-500">Hakkımızda ve diğer portallara geçiş</div>
+          </div>
+          <span class="text-slate-400">›</span>
+        </button>
+        <button type="button" onclick="navigateTo('company_login')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
+          <div>
+            <div class="font-bold text-[#0b5ed7] text-sm">🏢 İşletme Yönetim Paneli</div>
+            <div class="text-xs text-slate-500">Harita, muayene, abonelik ve kasa yönetimi</div>
           </div>
           <span class="text-slate-400">›</span>
         </button>
@@ -669,34 +939,24 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 
 <!-- ========================================================= -->
-<!-- 2. DÜKKAN / İŞLETME YÖNETİCİ & GENEL YÖNETİCİ PANELİ      -->
+<!-- 2. İŞLETME PORTALI & GENEL YÖNETİCİ PANELİ                -->
 <!-- ========================================================= -->
 <section id="adminSection" class="hidden max-w-5xl mx-auto p-4 space-y-5">
 
-  <header class="app-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-2 z-30">
-    <div class="flex items-center gap-2.5">
-      <div id="adminBrandBadge" class="w-9 h-9 rounded-xl bg-[#0b5ed7] text-white font-black flex items-center justify-center text-sm shadow-sm">AO</div>
-      <div>
-        <div id="adminBrandTitle" class="font-extrabold text-slate-900 tracking-tight leading-none text-base">İŞLETME YÖNETİMİ</div>
-        <div class="text-[10px] text-slate-500 mt-0.5">Tek Kullanımlık 7 Gün Demo • iyzico & EFT/Havale Paketler • Canlı Takip • Muayene • Kasa</div>
-      </div>
-    </div>
-    <button type="button" id="backToDriverBtn" class="btn-outline-light py-2 px-3 text-xs">
-      ‹ Sürücü Uygulamasına Dön
-    </button>
-  </header>
-
   <!-- GİRİŞ SEKMELERİ -->
   <div id="adminLoginBox" class="app-card p-6 max-w-lg mx-auto space-y-5 mt-4 md:shadow-md">
-    <div>
-      <span class="text-xs font-bold text-[#0b5ed7] uppercase tracking-wider">Yönetim Girişi</span>
-      <h2 class="text-xl font-extrabold text-slate-900 mt-1">İşletme veya Genel Yönetici Girişi</h2>
-      <p class="text-xs text-slate-500 mt-0.5">Yeni işletme kaydında telefon ve Gmail zorunludur; aynı telefon veya Gmail ile 2. kayıt açılamaz.</p>
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <span class="text-xs font-bold text-[#0b5ed7] uppercase tracking-wider">Yönetim & İşletme Portalı</span>
+        <h2 class="text-xl font-extrabold text-slate-900 mt-1">İşletme veya Genel Yönetici Girişi</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Yeni işletme kaydında telefon ve Gmail zorunludur; aynı telefon veya Gmail ile 2. kayıt açılamaz.</p>
+      </div>
+      <button type="button" onclick="navigateTo('landing')" class="btn-mini shrink-0">‹ Ana Sayfa</button>
     </div>
 
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-xl">
       <button id="adminModeLoginTab" type="button" class="py-2 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-sm">İşletme Girişi</button>
-      <button id="adminModeCreateTab" type="button" class="py-2 rounded-lg text-[11px] font-bold text-slate-500">İşletme Başvurusu</button>
+      <button id="adminModeCreateTab" type="button" class="py-2 rounded-lg text-[11px] font-bold text-slate-500">İşletme Üyeliği</button>
       <button id="adminModeStatusTab" type="button" class="py-2 rounded-lg text-[11px] font-bold text-slate-500">Başvuru Sorgula</button>
       <button id="adminModeSuperTab" type="button" class="py-2 rounded-lg text-[11px] font-bold text-slate-500">Genel Yönetici</button>
     </div>
@@ -749,15 +1009,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <label class="app-label">Yönetici Şifresi <span class="text-rose-500">*</span></label>
         <input id="newCompanyAdminPass" class="app-field" type="password" minlength="4" required placeholder="En az 4 karakter">
       </div>
-      <button type="submit" class="btn-primary-blue w-full py-3">İşletme Başvurusu Gönder (7 Gün Demo)</button>
+      <button type="submit" class="btn-primary-blue w-full py-3">İşletme Üyeliği Başvurusu Gönder (7 Gün Demo)</button>
     </form>
 
     <form id="adminStatusCheckForm" class="hidden space-y-3.5">
       <div>
         <label class="app-label">Başvuru Türü</label>
         <select id="adminQueryType" class="app-field">
-          <option value="company">İşletme Başvurusu</option>
-          <option value="driver">Şoför Üyelik Başvurusu</option>
+          <option value="company">İşletme Üyeliği Başvurusu</option>
+          <option value="driver">Şoför Üyeliği Başvurusu</option>
         </select>
       </div>
       <div>
@@ -787,7 +1047,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div id="superAdminDashboard" class="hidden space-y-5">
     <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">● Genel Yönetici Kontrol Merkezi (Genel Yönetici Hariç)</span>
+        <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">● Genel Yönetici Kontrol Merkezi</span>
         <h2 class="text-xl font-extrabold text-slate-900">Kayıtlı Kullanıcılar, Aboneler & Ödeme Onayları</h2>
         <p class="text-xs text-slate-500 mt-0.5">Kayıtlı işletme ve şoför sayılarını inceleyin, seçenekli filtreleyin ve EFT/Havale onaylarını yönetin.</p>
       </div>
@@ -1165,9 +1425,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 const TRIAL_DAYS = 7;
 const DEMO_HISTORY_KEY = "aykut_cekici_used_demos_v1";
 
-/* =========================================================
-   GENEL YÖNETİCİ & BANKA BİLGİLERİ (ADIM 3'TE BACKEND'E TAŞINACAK)
-========================================================= */
 const MASTER_ADMIN_PASS = "GENEL2026";
 const BANK_INFO = {
   bankName: "Kendi Bankanız (Örn: Türkiye İş Bankası)",
@@ -1184,7 +1441,7 @@ const BANK_INFO = {
     background_color: "#f2f4f8",
     theme_color: "#0b5ed7",
     icons: [{
-      src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b5ed7'/%3E%3Ctext x='50' y='63' font-family='Arial' font-weight='900' font-size='42' fill='white' text-anchor='middle'%3EAO%3C/text%3E%3C/svg%3E",
+      src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b5ed7'/%3E%3Ctext x='50' y='63' font-family='Arial' font-weight='900' font-size='42' fill='white' text-anchor='middle'%3EO%C3%87%3C/text%3E%3C/svg%3E",
       sizes: "512x512",
       type: "image/svg+xml"
     }]
@@ -1400,6 +1657,7 @@ let currentDriverTab="tabHome";
 let tripFilterMode="all";
 let lastSignatures={};
 let liveMonitorReady=false;
+let currentRoute="landing";
 
 function $(id){return document.getElementById(id)}
 function normCode(c){return String(c||"").toUpperCase().replace(/\s+/g,"")}
@@ -1469,7 +1727,7 @@ function openPromptModal(title, message, defaultValue="", placeholder="", confir
 
 function badge(ok,text){
   $("cloudStatus").textContent=text||(ok?"Canlı":"Hata");
-  $("cloudStatus").className="text-[10px] px-2.5 py-1 rounded-full font-semibold border "+(ok?"bg-emerald-50 text-emerald-700 border-emerald-200":"bg-rose-50 text-rose-700 border-rose-200");
+  $("cloudStatus").className="text-[10px] px-2.5 py-1.5 rounded-full font-semibold border "+(ok?"bg-emerald-50 text-emerald-700 border-emerald-200":"bg-rose-50 text-rose-700 border-rose-200");
 }
 function localRead(key,fallback){
   try{
@@ -1526,21 +1784,113 @@ function getCompany(code){
 }
 
 function makeInitials(name){
-  const parts=String(name||"AO").trim().split(/\s+/).filter(Boolean);
+  const parts=String(name||"OÇ").trim().split(/\s+/).filter(Boolean);
   if(parts.length>=2)return (parts[0][0]+parts[1][0]).toUpperCase();
-  return String(name||"AO").slice(0,2).toUpperCase();
+  return String(name||"OÇ").slice(0,2).toUpperCase();
 }
 
 function applyCompanyBranding(comp){
-  const appName=(comp && comp.name ? comp.name.trim() : "") || "Oto Çekici & İş Takibi";
-  const initials=makeInitials(appName);
-  $("driverBrandTitle").textContent=appName.toUpperCase();
-  $("adminBrandTitle").textContent=appName.toUpperCase();
-  $("driverBrandBadge").textContent=initials;
-  $("adminBrandBadge").textContent=initials;
-  $("pageTitle").textContent=`${appName} | Sürücü & Yönetici Paneli`;
+  const showCompanyBrand = (activeDriver || adminUnlocked) && comp && comp.name;
+  const appName = showCompanyBrand ? comp.name.trim() : "Oto Çekici & İş Takibi";
+  const initials = makeInitials(appName);
+  $("globalBrandTitle").textContent = appName.toUpperCase();
+  $("globalBrandBadge").textContent = initials;
+  $("pageTitle").textContent = `${appName} | Sürücü & Yönetici Paneli`;
   if($("appleAppTitleMeta"))$("appleAppTitleMeta").setAttribute("content",appName.slice(0,30));
 }
+
+/* =========================================================
+   ÜST NAVİGASYON & SEÇENEKLİ ÜYELİK MENÜSÜ
+========================================================= */
+function closeMembershipMenu(){
+  const menu=$("membershipDropdownMenu");
+  if(menu)menu.classList.add("hidden");
+}
+function toggleMembershipMenu(ev){
+  if(ev)ev.stopPropagation();
+  const menu=$("membershipDropdownMenu");
+  if(menu)menu.classList.toggle("hidden");
+}
+document.addEventListener("click",e=>{
+  const wrap=$("membershipDropdownWrapper");
+  if(wrap && !wrap.contains(e.target))closeMembershipMenu();
+});
+
+function setTopNavActive(route){
+  const map={
+    landing:"navBtnLanding",
+    driver_login:"navBtnDriver",
+    company_login:"navBtnCompany",
+    driver_register:"navBtnMembership",
+    company_register:"navBtnMembership",
+    status_check:"navBtnMembership",
+    super_login:"navBtnSuperAdmin"
+  };
+  const activeId=map[route] || "navBtnLanding";
+  ["navBtnLanding","navBtnDriver","navBtnCompany","navBtnMembership","navBtnSuperAdmin"].forEach(id=>{
+    const el=$(id);
+    if(!el)return;
+    el.classList.toggle("active", id===activeId);
+    el.classList.toggle("inactive", id!==activeId);
+  });
+}
+
+function selectMembershipOption(option){
+  closeMembershipMenu();
+  navigateTo(option);
+}
+
+function navigateTo(route){
+  currentRoute=route;
+  closeMembershipMenu();
+  setTopNavActive(route);
+
+  const isLanding = route==="landing";
+  const isDriverRoute = route==="driver_login" || route==="driver_register";
+  const isAdminRoute = route==="company_login" || route==="company_register" || route==="status_check" || route==="super_login";
+
+  $("landingSection").classList.toggle("hidden", !isLanding);
+  $("driverSection").classList.toggle("hidden", !isDriverRoute);
+  $("adminSection").classList.toggle("hidden", !isAdminRoute);
+
+  document.body.classList.toggle("driver-logged-in", isDriverRoute && Boolean(activeDriver));
+  window.scrollTo({top:0,behavior:"smooth"});
+
+  if(isDriverRoute){
+    if(activeDriver){
+      renderDriver();
+    }else{
+      setDriverAuthTab(route==="driver_register" ? "register" : "login");
+    }
+    return;
+  }
+
+  if(isAdminRoute){
+    if(route==="super_login" && superAdminUnlocked){
+      renderSuperAdmin();
+      return;
+    }
+    if(route==="company_login" && adminUnlocked){
+      renderAdmin();
+      startLocationRefresh();
+      setTimeout(()=>vehicleMap&&vehicleMap.invalidateSize(),150);
+      return;
+    }
+
+    $("superAdminDashboard").classList.add("hidden");
+    $("adminDashboard").classList.add("hidden");
+    $("adminLoginBox").classList.remove("hidden");
+
+    if(route==="company_register")setAdminAuthTab("create");
+    else if(route==="status_check")setAdminAuthTab("status");
+    else if(route==="super_login")setAdminAuthTab("super");
+    else setAdminAuthTab("login");
+  }
+}
+
+window.navigateTo=navigateTo;
+window.toggleMembershipMenu=toggleMembershipMenu;
+window.selectMembershipOption=selectMembershipOption;
 
 function getPlanEvaluation(companyId){
   const comp=getCompany(companyId);
@@ -1857,9 +2207,9 @@ async function syncLiveChanges(showToast=false){
     }
 
     if(anyChanged || showToast){
-      if(activeDriver)renderDriver();
-      if(adminUnlocked)renderAdmin();
-      if(superAdminUnlocked)renderSuperAdmin();
+      if(activeDriver && currentRoute.startsWith("driver"))renderDriver();
+      if(adminUnlocked && currentRoute==="company_login")renderAdmin();
+      if(superAdminUnlocked && currentRoute==="super_login")renderSuperAdmin();
     }
     if(showToast)notify("Kayıtlar canlı olarak güncellendi.");
     return true;
@@ -1871,27 +2221,6 @@ async function syncLiveChanges(showToast=false){
     syncInProgress=false;
   }
 }
-
-function showMode(mode){
-  const isAdmin = mode === "admin";
-  document.body.classList.toggle("admin-mode", isAdmin);
-  $("driverSection").classList.toggle("hidden", isAdmin);
-  $("adminSection").classList.toggle("hidden", !isAdmin);
-  window.scrollTo({top:0,behavior:"smooth"});
-  if(!isAdmin){
-    renderDriver();
-  }else{
-    if(superAdminUnlocked){
-      renderSuperAdmin();
-    }else if(adminUnlocked){
-      renderAdmin();
-      startLocationRefresh();
-      setTimeout(()=>vehicleMap&&vehicleMap.invalidateSize(),150);
-    }
-  }
-}
-$("switchToAdminTop").onclick=()=>showMode("admin");
-$("backToDriverBtn").onclick=()=>showMode("driver");
 
 function switchDriverTab(tabId){
   currentDriverTab=tabId;
@@ -2109,6 +2438,7 @@ $("driverLoginForm").onsubmit=async e=>{
     sessionStorage.setItem("aykut_active_driver",JSON.stringify(activeDriver));
     adminUnlocked=false;
     superAdminUnlocked=false;
+    document.body.classList.add("driver-logged-in");
     $("driverAuth").classList.add("hidden");
     $("driverWorkspace").classList.remove("hidden");
     switchDriverTab("tabHome");
@@ -2122,8 +2452,10 @@ $("driverLogout").onclick=async()=>{
   await stopDriverTracking();
   activeDriver=null;
   sessionStorage.removeItem("aykut_active_driver");
+  document.body.classList.remove("driver-logged-in");
   $("driverWorkspace").classList.add("hidden");
   $("driverAuth").classList.remove("hidden");
+  applyCompanyBranding(null);
   notify("Çıkış yapıldı.");
 };
 
@@ -2388,10 +2720,12 @@ function renderDriver(){
   applyCompanyBranding(comp);
 
   if(!activeDriver){
+    document.body.classList.remove("driver-logged-in");
     $("driverWorkspace").classList.add("hidden");
     $("driverAuth").classList.remove("hidden");
     return;
   }
+  document.body.classList.add("driver-logged-in");
   $("driverAuth").classList.add("hidden");
   $("driverWorkspace").classList.remove("hidden");
   $("driverWelcome").textContent="Merhaba, "+activeDriver.name.toUpperCase();
@@ -2785,6 +3119,7 @@ $("superLogoutBtn").onclick=()=>{
   superAdminUnlocked=false;
   $("superAdminDashboard").classList.add("hidden");
   $("adminLoginBox").classList.remove("hidden");
+  applyCompanyBranding(null);
   notify("Genel yönetici oturumu kapatıldı.");
 };
 $("superRefreshBtn").onclick=()=>syncLiveChanges(true);
@@ -2797,6 +3132,7 @@ $("adminLogout").onclick=()=>{
   stopLocationRefresh();
   $("adminDashboard").classList.add("hidden");
   $("adminLoginBox").classList.remove("hidden");
+  applyCompanyBranding(null);
   notify("Yönetici paneli kilitlendi.");
 };
 
@@ -3741,14 +4077,12 @@ try{
   if(saved){
     activeDriver=saved;
     activeCompanyId=normCode(saved.companyId || "AYKUT101");
-    $("driverAuth").classList.add("hidden");
-    $("driverWorkspace").classList.remove("hidden");
   }
 }catch(e){}
 
-applyCompanyBranding(getCompany(activeCompanyId));
-showMode("driver");
-renderDriver();
+applyCompanyBranding(null);
+navigateTo("landing");
+
 syncLiveChanges(false).then(()=>{
   if(activeDriver)startDriverTracking();
   const params=new URLSearchParams(window.location.search);
