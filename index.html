@@ -969,6 +969,21 @@ button:disabled{opacity:.5;cursor:not-allowed}
         Kullanım süreniz doldu. Yeni kayıt ve şoför işlemleri için aşağıdan Standart veya Kurumsal paket seçip iyzico ile online ödeme veya EFT/Havale bildirimi yapabilirsiniz.
       </div>
 
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="app-subcard p-3.5 bg-white">
+          <p class="text-xs font-semibold text-slate-500">Toplam Gelir (İşler + Ek)</p>
+          <h3 id="totalIncome" class="text-xl text-emerald-600 font-extrabold mt-1">0 ₺</h3>
+        </div>
+        <div class="app-subcard p-3.5 bg-white">
+          <p class="text-xs font-semibold text-slate-500">Toplam Gider</p>
+          <h3 id="totalExpense" class="text-xl text-rose-600 font-extrabold mt-1">0 ₺</h3>
+        </div>
+        <div class="app-subcard p-3.5 bg-white">
+          <p class="text-xs font-semibold text-slate-500">Net Durum</p>
+          <h3 id="totalNet" class="text-xl text-[#0b5ed7] font-extrabold mt-1">0 ₺</h3>
+        </div>
+      </div>
+
       <div class="app-subcard p-3.5 space-y-3.5">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
           <div class="md:col-span-2">
@@ -983,10 +998,22 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <div class="pt-3 border-t border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">Abonelik & Fiyatlandırma (iyzico + EFT/Havale)</span>
-              <div id="planStatusText" class="text-sm font-bold text-slate-900 mt-0.5">7 Gün Ücretsiz Demo</div>
+              <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">Abonelik & Fiyatlandırma</span>
+              <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                <div id="planStatusText" class="text-sm font-bold text-slate-900">7 Gün Ücretsiz Demo</div>
+                <span id="planRemainingDaysBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Kalan: 7 Gün</span>
+              </div>
               <div id="planUsageText" class="text-xs text-slate-500 mt-0.5">Şoför ve iş kotası kontrol ediliyor...</div>
             </div>
+            <div>
+              <button type="button" id="togglePackagesDrawerBtn" onclick="togglePackagesDrawer()" class="btn-mini bg-blue-50 text-[#0b5ed7] border-blue-200 inline-flex items-center gap-1.5">
+                <span>Paketler</span>
+                <span id="togglePackagesArrow">▾</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="packagesDrawerPanel" class="hidden pt-2 border-t border-slate-200/80 space-y-3">
             <div class="flex flex-wrap items-center gap-2">
               <select id="companyPlanSelect" class="app-field py-2 px-3 text-xs w-auto">
                 <option value="demo" disabled>Ücretsiz Demo • Tek Kullanımlık (Tekrar Aktif Edilemez)</option>
@@ -998,16 +1025,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
               <button type="button" id="payWithIyzicoBtn" class="btn-primary-blue py-2 px-3.5 text-xs">iyzico ile Online Öde</button>
               <button type="button" id="savePlanBtn" class="btn-dark-save py-2 px-3 text-xs">EFT / Havale ile Öde</button>
             </div>
-          </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-            <div class="bg-white border border-slate-200 rounded-xl p-3">
-              <div class="font-bold text-slate-900">Standart Paket (Max 5 Şoför)</div>
-              <div class="text-slate-600 mt-1">Aylık: <b>99,99 TL</b> • Yıllık: <b>79,99 TL / ay</b> (Yıllık 959,88 TL)</div>
-            </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3">
-              <div class="font-bold text-slate-900">Kurumsal Paket (Sınırsız Şoför)</div>
-              <div class="text-slate-600 mt-1">Aylık: <b>249,99 TL</b> • Yıllık: <b>199,99 TL / ay</b> (Yıllık 2.399,88 TL)</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+              <div class="bg-white border border-slate-200 rounded-xl p-3">
+                <div class="font-bold text-slate-900">Standart Paket (Max 5 Şoför)</div>
+                <div class="text-slate-600 mt-1">Aylık: <b>99,99 TL</b> • Yıllık: <b>79,99 TL / ay</b> (Yıllık 959,88 TL)</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-3">
+                <div class="font-bold text-slate-900">Kurumsal Paket (Sınırsız Şoför)</div>
+                <div class="text-slate-600 mt-1">Aylık: <b>249,99 TL</b> • Yıllık: <b>199,99 TL / ay</b> (Yıllık 2.399,88 TL)</div>
+              </div>
             </div>
           </div>
 
@@ -1041,21 +1068,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
             </div>
           </div>
         </div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div class="app-card p-4">
-        <p class="text-xs font-semibold text-slate-500">Toplam Gelir (İşler + Ek)</p>
-        <h3 id="totalIncome" class="text-xl text-emerald-600 font-extrabold mt-1">0 ₺</h3>
-      </div>
-      <div class="app-card p-4">
-        <p class="text-xs font-semibold text-slate-500">Toplam Gider</p>
-        <h3 id="totalExpense" class="text-xl text-rose-600 font-extrabold mt-1">0 ₺</h3>
-      </div>
-      <div class="app-card p-4">
-        <p class="text-xs font-semibold text-slate-500">Net Durum</p>
-        <h3 id="totalNet" class="text-xl text-[#0b5ed7] font-extrabold mt-1">0 ₺</h3>
       </div>
     </div>
 
@@ -1108,8 +1120,43 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </div>
 
     <div class="app-card p-5 space-y-3">
-      <h3 class="text-lg font-extrabold text-slate-900">Şoför Üyelikleri ve Onaylar</h3>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Şoför Üyelikleri ve Onaylar</h3>
+          <p class="text-xs text-slate-500">Şoför kartına veya <b>İş &amp; Gelir/Gider</b> butonuna tıklayarak şoföre ait işleri ve gelir-gider özetini görebilirsiniz.</p>
+        </div>
+      </div>
       <div id="adminDrivers" class="space-y-2.5"></div>
+
+      <div id="driverFinanceDetailPanel" class="hidden mt-3 rounded-2xl border-2 border-blue-200 bg-slate-50 p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <span class="text-[11px] font-bold text-[#0b5ed7] uppercase">Şoför Bazlı Finans &amp; İş Raporu</span>
+            <h4 id="selectedDriverFinanceTitle" class="text-base font-extrabold text-slate-900">Şoför Seçilmedi</h4>
+          </div>
+          <button type="button" onclick="closeDriverFinanceDetail()" class="btn-mini">Kapat</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <p class="text-xs font-semibold text-slate-500">Şoför Geliri (İşler)</p>
+            <div id="driverDetailIncome" class="text-lg font-extrabold text-emerald-600 mt-0.5">0 ₺</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <p class="text-xs font-semibold text-slate-500">Şoför Gideri</p>
+            <div id="driverDetailExpense" class="text-lg font-extrabold text-rose-600 mt-0.5">0 ₺</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <p class="text-xs font-semibold text-slate-500">Şoför Net Durum</p>
+            <div id="driverDetailNet" class="text-lg font-extrabold text-[#0b5ed7] mt-0.5">0 ₺</div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-slate-700">Şoförün İşleri ve Gider Kayıtları</div>
+          <div id="driverDetailActivityList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
     </div>
 
     <div class="app-card p-5 space-y-4">
@@ -1458,6 +1505,7 @@ let selectedPhotos=[];
 let syncInProgress=false;
 let currentDriverTab="tabHome";
 let tripFilterMode="all";
+let selectedFinanceDriverId="";
 let lastSignatures={};
 let liveMonitorReady=false;
 
@@ -3712,10 +3760,20 @@ function renderAdmin(){
   const pendingReqNote = (comp.paymentRequest && comp.paymentRequest.status==="pending_approval")
     ? ` • [Bekleyen Talep: ${PLAN_CONFIG[normalizePlanKey(comp.paymentRequest.plan)].label} - Onay Bekleniyor]`
     : "";
+  const remDays=Math.max(0,Number(ev.remainingDays)||0);
   const demoInfo=ev.planKey==="demo"
-    ? (ev.expired ? ` • Tek Kullanımlık ${TRIAL_DAYS} Günlük Demo Sona Erdi` : ` • Kalan Süre: ${Math.max(0,ev.remainingDays)} Gün (Tek Kullanımlık)`)
-    : ` • ${ev.cfg.priceText}${ev.expired ? " (Süresi Doldu)" : ` (${Math.max(0,ev.remainingDays)} gün kaldı)`}`;
+    ? (ev.expired ? ` • Tek Kullanımlık ${TRIAL_DAYS} Günlük Demo Sona Erdi` : ` • Tek Kullanımlık`)
+    : ` • ${ev.cfg.priceText}`;
   $("planStatusText").textContent=`Aktif: ${ev.cfg.label}${demoInfo}${pendingReqNote}`;
+  if($("planRemainingDaysBadge")){
+    if(ev.expired){
+      $("planRemainingDaysBadge").textContent="Süresi Doldu (0 gün)";
+      $("planRemainingDaysBadge").className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
+    }else{
+      $("planRemainingDaysBadge").textContent=`Kalan Süre: ${remDays} gün`;
+      $("planRemainingDaysBadge").className="text-xs font-extrabold px-2.5 py-0.5 rounded-full "+(remDays<=5?"bg-amber-50 text-amber-800 border border-amber-200":"bg-emerald-50 text-emerald-700 border border-emerald-200");
+    }
+  }
   $("planUsageText").textContent=`Şoför kullanımı: ${ev.driverCount} / ${maxDText} • İş kaydı: ${ev.tripCount} / ${maxTText}`;
 
   if(draftTransferPlan || (comp.paymentRequest && comp.paymentRequest.status==="pending_approval")){
@@ -3838,19 +3896,25 @@ function renderAdmin(){
       d.licenseInfo?`Ehliyet/SRC: ${d.licenseInfo}`:"",
       d.gmail||""
     ].filter(Boolean).join(" • ");
+    const dMail=normalizeEmail(d.gmail);
+    const dPlate=normPlate(d.plate);
+    const dTripsCount=cTrips.filter(t=>String(t.driverId||"")===String(d.id||"") || (dMail && normalizeEmail(t.driverGmail)===dMail) || (dPlate && normPlate(t.truckPlate)===dPlate)).length;
+    const isSelected=selectedFinanceDriverId===d.id;
     return `
-    <div class="app-subcard p-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div onclick="openDriverFinanceDetail('${safe(d.id)}')" class="app-subcard p-3.5 flex flex-wrap items-center justify-between gap-3 cursor-pointer transition ${isSelected?"ring-2 ring-[#0b5ed7] bg-blue-50/40":"hover:bg-slate-100/70"}">
       <div class="space-y-0.5">
         <div class="flex flex-wrap items-center gap-1.5">
           <b class="text-slate-900 text-sm">${safe(d.name)}</b>
           <span class="font-semibold text-xs text-[#0b5ed7] bg-blue-50 px-2 py-0.5 rounded">${safe(d.plate)}</span>
+          <span class="text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded">${dTripsCount} İş</span>
         </div>
         <p class="text-xs text-slate-500">${safe(detailParts)}</p>
         <span class="text-[11px] font-bold ${stClass}">${stText}</span>
         ${d.rejectionReason?`<p class="text-[11px] text-rose-700">Red Sebebi: <b>${safe(d.rejectionReason)}</b></p>`:""}
         ${d.suspendReason?`<p class="text-[11px] text-rose-700">Askı Sebebi: <b>${safe(d.suspendReason)}</b></p>`:""}
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap gap-2" onclick="event.stopPropagation()">
+        <button type="button" class="btn-mini bg-blue-50 text-[#0b5ed7] border-blue-200" onclick="openDriverFinanceDetail('${safe(d.id)}')">İş &amp; Gelir/Gider</button>
         ${d.status==="pending"?`
           <button type="button" class="btn-soft-green" onclick="changeDriverStatus('${safe(d.id)}','approved')">Onayla</button>
           <button type="button" class="btn-soft-red" onclick="changeDriverStatus('${safe(d.id)}','rejected')">Reddet</button>
@@ -3865,6 +3929,7 @@ function renderAdmin(){
       </div>
     </div>`;
   }).join(""):'<p class="text-xs text-slate-400">İşletmenizde kayıtlı şoför yok.</p>';
+  if(selectedFinanceDriverId)renderDriverFinanceDetailPanel();
 
   $("adminJobs").innerHTML=cJobs.length?cJobs.map(j=>`
     <div class="app-subcard p-3.5">
@@ -3913,6 +3978,124 @@ function renderAdmin(){
       </div>
     </div>`).join(""):'<p class="text-xs text-slate-400">Finans kaydı yok.</p>';
 }
+
+
+function togglePackagesDrawer(forceOpen){
+  const panel=$("packagesDrawerPanel");
+  const arrow=$("togglePackagesArrow");
+  if(!panel)return;
+  const shouldOpen = typeof forceOpen==="boolean" ? forceOpen : panel.classList.contains("hidden");
+  panel.classList.toggle("hidden", !shouldOpen);
+  if(arrow)arrow.textContent = shouldOpen ? "▴" : "▾";
+}
+window.togglePackagesDrawer=togglePackagesDrawer;
+
+function renderDriverFinanceDetailPanel(){
+  const panel=$("driverFinanceDetailPanel");
+  if(!panel || !selectedFinanceDriverId)return;
+  const cid=normCode(activeCompanyId);
+  const drv=(data.drivers||[]).find(d=>d.id===selectedFinanceDriverId && normCode(d.companyId||"AYKUT101")===cid);
+  if(!drv){
+    selectedFinanceDriverId="";
+    panel.classList.add("hidden");
+    return;
+  }
+
+  const dId=String(drv.id||"");
+  const dMail=normalizeEmail(drv.gmail);
+  const dPlate=normPlate(drv.plate);
+  const dName=String(drv.name||"").trim().toLowerCase();
+
+  const matchesDriverItem=(item)=>{
+    if(dId && String(item.driverId||"")===dId)return true;
+    if(dMail && normalizeEmail(item.driverGmail)===dMail)return true;
+    if(dPlate && normPlate(item.truckPlate || item.plate)===dPlate)return true;
+    if(dName && String(item.driverName||"").trim().toLowerCase()===dName)return true;
+    return false;
+  };
+
+  const dTrips=(data.trips||[])
+    .filter(t=>normCode(t.companyId||"AYKUT101")===cid && matchesDriverItem(t))
+    .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+
+  const dEntries=(data.entries||[])
+    .filter(e=>normCode(e.companyId||"AYKUT101")===cid && (
+      matchesDriverItem(e) ||
+      (dName && String(e.title||"").toLowerCase().includes(`(${dName})`)) ||
+      (dPlate && normPlate(e.title).includes(`[${dPlate}]`))
+    ));
+
+  let income=dTrips.reduce((s,t)=>s+(Number(t.fee)||0),0);
+  let expense=0;
+  dEntries.forEach(e=>{
+    if(e.type==="income")income+=Number(e.amount)||0;
+    else expense+=Number(e.amount)||0;
+  });
+
+  $("selectedDriverFinanceTitle").textContent=`${drv.name} (${drv.plate || "-"}) • ${dTrips.length} İş, ${dEntries.length} Finans Kaydı`;
+  $("driverDetailIncome").textContent=moneyShort(income);
+  $("driverDetailExpense").textContent=moneyShort(expense);
+  $("driverDetailNet").textContent=moneyShort(income-expense);
+
+  const combined=[
+    ...dTrips.map(t=>({
+      kind:"trip",
+      ts:Number(t.createdAt)||0,
+      date:t.date||"",
+      title:`${t.vehicleInfo || t.jobType || "Çekici İşi"}${t.vehiclePlate?" ("+t.vehiclePlate+")":""}`,
+      sub:`${t.pickup||"-"} → ${t.dropoff||"-"} • Cari: ${t.client||"Yönetici Onayında"}`,
+      amount:Number(t.fee)||0,
+      isIncome:true,
+      pending:t.approvalStatus==="pending"
+    })),
+    ...dEntries.map(e=>({
+      kind:"entry",
+      ts:0,
+      date:e.date||"",
+      title:e.category || e.title || "Finans Kaydı",
+      sub:e.title || "",
+      amount:Number(e.amount)||0,
+      isIncome:e.type==="income",
+      pending:false
+    }))
+  ].sort((a,b)=>String(b.date).localeCompare(String(a.date)) || (b.ts-a.ts));
+
+  $("driverDetailActivityList").innerHTML=combined.length?combined.map(item=>`
+    <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded ${item.kind==="trip"?"bg-blue-50 text-[#0b5ed7]":item.isIncome?"bg-emerald-50 text-emerald-700":"bg-rose-50 text-rose-700"}">
+            ${item.kind==="trip"?"İş Kaydı":item.isIncome?"Ek Gelir":"Gider"}
+          </span>
+          ${item.pending?`<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Onay Bekliyor</span>`:""}
+          <b class="text-xs text-slate-900 truncate">${safe(item.title)}</b>
+        </div>
+        ${item.sub?`<div class="text-[11px] text-slate-500 mt-0.5 truncate">${safe(item.sub)}</div>`:""}
+        <div class="text-[10px] text-slate-400 mt-0.5">${safe(item.date || "-")}</div>
+      </div>
+      <div class="font-extrabold text-sm shrink-0 ${item.isIncome?"text-emerald-600":"text-rose-600"}">
+        ${item.isIncome?"+":"-"}${moneyShort(item.amount)}
+      </div>
+    </div>
+  `).join(""):'<div class="bg-white border border-dashed border-slate-300 rounded-xl p-3 text-xs text-slate-400 text-center">Bu şoföre ait iş veya gelir/gider kaydı bulunmuyor.</div>';
+
+  panel.classList.remove("hidden");
+}
+
+function openDriverFinanceDetail(driverId){
+  selectedFinanceDriverId=driverId;
+  renderAdmin();
+  const panel=$("driverFinanceDetailPanel");
+  if(panel)panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function closeDriverFinanceDetail(){
+  selectedFinanceDriverId="";
+  const panel=$("driverFinanceDetailPanel");
+  if(panel)panel.classList.add("hidden");
+  renderAdmin();
+}
+window.openDriverFinanceDetail=openDriverFinanceDetail;
+window.closeDriverFinanceDetail=closeDriverFinanceDetail;
 
 window.changeDriverStatus=changeDriverStatus;
 window.deleteDriver=deleteDriver;
