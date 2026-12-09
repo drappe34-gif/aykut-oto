@@ -1,0 +1,40 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "userProfiles": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.superAdmin === true)",
+        ".write": false
+      }
+    },
+    "companies": {
+      "$companyId": {
+        ".read": "auth != null && (auth.token.superAdmin === true || (root.child('userProfiles').child(auth.uid).child('role').val() === 'owner' && root.child('userProfiles').child(auth.uid).child('companyId').val() === $companyId))",
+        ".write": false
+      }
+    },
+    "tenantData": {
+      "$companyId": {
+        ".read": false,
+        ".write": false
+      }
+    },
+    "iyzicoOrders": {
+      "$orderId": {
+        ".read": "auth != null && (auth.token.superAdmin === true || (root.child('userProfiles').child(auth.uid).child('companyId').val() === data.child('companyId').val() && root.child('userProfiles').child(auth.uid).child('role').val() === 'owner'))",
+        ".write": false
+      }
+    },
+    "aykut_cekici_companies_v1": { ".read": false, ".write": false },
+    "aykut_cekici_driver_accounts_v3": { ".read": false, ".write": false },
+    "aykut_cekici_trips_v3": { ".read": false, ".write": false },
+    "aykut_cekici_staff_v3": { ".read": false, ".write": false },
+    "aykut_cekici_entries_v3": { ".read": false, ".write": false },
+    "aykut_cekici_jobs_v1": { ".read": false, ".write": false },
+    "aykut_cekici_live_locations_v1": { ".read": false, ".write": false },
+    "aykut_cekici_clients_v1": { ".read": false, ".write": false },
+    "aykut_cekici_inspections_v1": { ".read": false, ".write": false },
+    "aykut_iyzico_orders": { ".read": false, ".write": false }
+  }
+}
