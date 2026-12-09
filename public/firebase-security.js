@@ -12,7 +12,7 @@ import {
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js";
 
 
-const firebaseConfig = {
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCbzU1qqRkGcyKeWEoyb9DzxWeCnqB934M",
   authDomain: "aykut-oto-servis.firebaseapp.com",
   databaseURL: "https://aykut-oto-servis-default-rtdb.firebaseio.com",
@@ -22,6 +22,7 @@ const firebaseConfig = {
   appId: "1:871636523769:web:6cdf0bb117827e5d45e028",
   measurementId: "G-97P2G1T653"
 };
+
 
 
 let app, auth, functions;
