@@ -11,15 +11,18 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js";
 
-const FIREBASE_CONFIG = {
-  apiKey: "YOUR_WEB_API_KEY",
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCbzU1qqRkGcyKeWEoyb9DzxWeCnqB934M",
   authDomain: "aykut-oto-servis.firebaseapp.com",
   databaseURL: "https://aykut-oto-servis-default-rtdb.firebaseio.com",
   projectId: "aykut-oto-servis",
   storageBucket: "aykut-oto-servis.firebasestorage.app",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_WEB_APP_ID"
+  messagingSenderId: "871636523769",
+  appId: "1:871636523769:web:6cdf0bb117827e5d45e028",
+  measurementId: "G-97P2G1T653"
 };
+
 
 let app, auth, functions;
 function ensureReady() {
