@@ -1,10 +1,14 @@
 {
-  "name": "aykut-oto-cekici-security-kit",
+  "name": "aykut-oto-cekici-functions",
   "private": true,
+  "main": "index.js",
+  "engines": { "node": "20" },
   "scripts": {
-    "functions:install": "npm --prefix functions install",
-    "functions:lint": "npm --prefix functions run lint",
-    "deploy:functions": "firebase deploy --only functions",
-    "deploy:rules": "firebase deploy --only database"
+    "lint": "node --check index.js",
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.3.2"
   }
 }
