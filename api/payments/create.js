@@ -1,162 +1,147 @@
-
 import crypto from "crypto";
 
 const PLAN_PRICES = {
-  starter_monthly: { title: "Standart Paket (Aylık)", price: "99.99", days: 30 },
-  starter_yearly: { title: "Standart Paket (Yıllık)", price: "959.88", days: 365 },
-  pro_monthly: { title: "Kurumsal Paket (Aylık)", price: "249.99", days: 30 },
-  pro_yearly: { title: "Kurumsal Paket (Yıllık)", price: "2399.88", days: 365 }
+  starter_monthly: { name: "Standart Paket (Aylik)", price: "99.99", days: 30 },
+  starter_yearly: { name: "Standart Paket (Yillik)", price: "959.88", days: 365 },
+  pro_monthly: { name: "Kurumsal Paket (Aylik)", price: "249.99", days: 30 },
+  pro_yearly: { name: "Kurumsal Paket (Yillik)", price: "2399.88", days: 365 }
 };
 
-function generateIyzicoAuth(apiKey, secretKey, randomString, bodyString) {
-  const hashStr = apiKey + randomString + secretKey + bodyString;
+function generateIyzicoAuth(apiKey, secretKey, randomKey, bodyString) {
+  const hashStr = apiKey + randomKey + secretKey + bodyString;
   const hash = crypto.createHash("sha256").update(hashStr, "utf8").digest("base64");
-  return `IYZWSv2 ${Buffer.from(`apiKey:${apiKey}:randomKey:${randomString}:signature:${hash}`).toString("base64")}`;
-}
-
-function getBaseUrl(req) {
-  const envUrl = process.env.IYZICO_BASE_URL;
-  if (envUrl) return envUrl.replace(/\/+$/, "");
-  const proto = req.headers["x-forwarded-proto"] || "https";
-  const host = req.headers["x-forwarded-host"] || req.headers.host;
-  return `${proto}://${host}`;
+  return `IYZWS ${apiKey}:${hash}`;
 }
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ ok: false, message: "Yalnızca POST isteği desteklenir." });
+    return res.status(405).json({ ok: false, error: "Sadece POST istekleri desteklenir." });
   }
 
   try {
+    const { planCode, companyId, companyName, email, phone } = req.body || {};
+    const plan = PLAN_PRICES[planCode];
+    if (!plan) {
+      return res.status(400).json({ ok: false, error: "Gecersiz paket secimi." });
+    }
+
+    const cid = String(companyId || "").trim().toUpperCase();
+    if (!cid) {
+      return res.status(400).json({ ok: false, error: "Isletme kodu zorunludur." });
+    }
+
     const apiKey = process.env.IYZICO_API_KEY;
     const secretKey = process.env.IYZICO_SECRET_KEY;
-    const iyzicoUri = process.env.IYZICO_URI || "https://sandbox-api.iyzipay.com";
+    const baseUrl = process.env.IYZICO_BASE_URL || "https://sandbox-api.iyzipay.com";
 
     if (!apiKey || !secretKey) {
       return res.status(500).json({
         ok: false,
-        message: "Sunucuda IYZICO_API_KEY veya IYZICO_SECRET_KEY tanımlı değil."
+        error: "Sunucuda IYZICO_API_KEY veya IYZICO_SECRET_KEY tanimli degil."
       });
     }
 
-    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-    const {
-      planCode = "starter_monthly",
-      companyId = "00001",
-      companyName = "Aykut Oto Tamir Bakım Çekici",
-      email = "iletisim@aykutoto.com.tr",
-      phone = "+905000000000",
-      buyerName = "Aykut",
-      buyerSurname = "Yetkili",
-      city = "Istanbul",
-      address = "Catalca, Istanbul, Turkiye",
-      ip = ""
-    } = body;
+    const protocol = req.headers["x-forwarded-proto"] || "https";
+    const host = req.headers.host || "aykut-oto.vercel.app";
+    const callbackUrl = `${protocol}://${host}/api/payments/callback?companyId=${encodeURIComponent(cid)}&planCode=${encodeURIComponent(planCode)}`;
 
-    const plan = PLAN_PRICES[planCode];
-    if (!plan) {
-      return res.status(400).json({ ok: false, message: "Geçersiz paket seçimi." });
-    }
+    const orderId = `ORD_${cid}_${Date.now()}`;
+    const randomKey = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const buyerEmail = (email && String(email).includes("@")) ? String(email).trim() : "musteri@aykutoto.com";
+    const cleanPhone = String(phone || "05000000000").trim();
+    const safeName = String(companyName || cid).trim().slice(0, 50) || "Isletme";
 
-    const appBaseUrl = getBaseUrl(req);
-    const conversationId = `${companyId}_${planCode}_${Date.now()}`;
-    const basketId = `BASKET_${Date.now()}`;
-    const randomString = crypto.randomBytes(8).toString("hex");
-    const clientIp =
-      ip ||
-      (req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
-      "85.34.78.112";
-
-    const payload = {
+    const requestBody = {
       locale: "tr",
-      conversationId,
+      conversationId: orderId,
       price: plan.price,
       paidPrice: plan.price,
       currency: "TRY",
-      basketId,
+      basketId: `B_${cid}`,
       paymentGroup: "PRODUCT",
-      callbackUrl: `${appBaseUrl}/api/payments/callback?orderId=${encodeURIComponent(conversationId)}&companyId=${encodeURIComponent(companyId)}&planCode=${encodeURIComponent(planCode)}`,
-      enabledInstallments: [1, 2, 3, 6, 9, 12],
+      callbackUrl,
+      enabledInstallments: [1, 2, 3, 6],
       buyer: {
-        id: String(companyId),
-        name: buyerName,
-        surname: buyerSurname,
-        gsmNumber: phone,
-        email,
+        id: `BUYER_${cid}`,
+        name: safeName,
+        surname: "Yonetim",
+        gsmNumber: cleanPhone,
+        email: buyerEmail,
         identityNumber: "11111111111",
-        lastLoginDate: "2026-12-03 12:00:00",
-        registrationDate: "2026-01-01 12:00:00",
-        registrationAddress: address,
-        ip: clientIp,
-        city,
-        country: "Turkey",
-        zipCode: "34540"
+        registrationAddress: "Turkiye",
+        ip: req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || "85.85.85.85",
+        city: "Istanbul",
+        country: "Turkey"
       },
       shippingAddress: {
-        contactName: `${buyerName} ${buyerSurname}`,
-        city,
+        contactName: safeName,
+        city: "Istanbul",
         country: "Turkey",
-        address,
-        zipCode: "34540"
+        address: "Turkiye"
       },
       billingAddress: {
-        contactName: companyName,
-        city,
+        contactName: safeName,
+        city: "Istanbul",
         country: "Turkey",
-        address,
-        zipCode: "34540"
+        address: "Turkiye"
       },
       basketItems: [
         {
           id: planCode,
-          name: plan.title,
-          category1: "Yazilim & Abonelik",
-          category2: "Filo ve Is Takibi",
+          name: plan.name,
+          category1: "Yazilim Abonelik",
           itemType: "VIRTUAL",
           price: plan.price
         }
       ]
     };
 
-    const bodyString = JSON.stringify(payload);
-    const authorization = generateIyzicoAuth(apiKey, secretKey, randomString, bodyString);
+    const bodyString = JSON.stringify(requestBody);
+    const authorization = generateIyzicoAuth(apiKey, secretKey, randomKey, bodyString);
 
-    const response = await fetch(`${iyzicoUri.replace(/\/+$/, "")}/payment/iyzipos/checkoutform/initialize/auth/ecom`, {
+    const iyziRes = await fetch(`${baseUrl}/payment/iyzipos/checkoutform/initialize`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: authorization,
-        "x-iyzi-rnd": randomString
+        "x-iyzi-rnd": randomKey
       },
       body: bodyString
     });
 
-    const data = await response.json();
+    const iyziData = await iyziRes.json();
 
-    if (!response.ok || data.status !== "success") {
+    if (iyziData.status !== "success") {
       return res.status(400).json({
         ok: false,
-        message: data.errorMessage || "iyzico ödeme formu başlatılamadı.",
-        errorCode: data.errorCode || null,
-        conversationId
+        error: iyziData.errorMessage || "iyzico odeme formu baslatilamadi."
       });
     }
 
+    const dbUrl = process.env.FIREBASE_DB_URL || "https://aykut-oto-servis-default-rtdb.firebaseio.com";
+    const token = iyziData.token || orderId;
+    await fetch(`${dbUrl}/aykut_iyzico_orders/${encodeURIComponent(token)}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token,
+        orderId,
+        companyId: cid,
+        planCode,
+        price: plan.price,
+        days: plan.days,
+        status: "pending",
+        createdAt: Date.now()
+      })
+    });
+
     return res.status(200).json({
       ok: true,
-      orderId: conversationId,
-      token: data.token,
-      checkoutFormContent: data.checkoutFormContent || "",
-      paymentPageUrl: data.paymentPageUrl || "",
-      planCode,
-      days: plan.days
+      orderId: token,
+      checkoutFormContent: iyziData.checkoutFormContent || "",
+      paymentPageUrl: iyziData.paymentPageUrl || ""
     });
   } catch (err) {
-    console.error("payments/create error:", err);
-    return res.status(500).json({
-      ok: false,
-      message: "Ödeme başlatılırken sunucu hatası oluştu.",
-      detail: err?.message || "Bilinmeyen hata"
-    });
+    return res.status(500).json({ ok: false, error: err.message || "Sunucu hatasi." });
   }
 }
