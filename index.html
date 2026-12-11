@@ -746,14 +746,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
 // =========================================================
 // FIREBASE BAŞLATMA, CUSTOM CLAIM KONTROLÜ & RTDB YARDIMCILARI
 // =========================================================
+const RUNTIME_CONFIG = window.__FIREBASE_CONFIG__ || {};
+
 const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "aykut-oto-servis.firebaseapp.com",
-  databaseURL: "https://aykut-oto-servis-default-rtdb.firebaseio.com",
-  projectId: "aykut-oto-servis",
-  storageBucket: "aykut-oto-servis.appspot.com",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: RUNTIME_CONFIG.apiKey || "AIzaSyCbzU1qqRkGcyKeWEoyb9DzxWeCnqB934M",
+  authDomain: RUNTIME_CONFIG.authDomain || "aykut-oto-servis.firebaseapp.com",
+  databaseURL: RUNTIME_CONFIG.databaseURL || "https://aykut-oto-servis-default-rtdb.firebaseio.com",
+  projectId: RUNTIME_CONFIG.projectId || "aykut-oto-servis",
+  storageBucket: RUNTIME_CONFIG.storageBucket || "aykut-oto-servis.firebasestorage.app",
+  messagingSenderId: RUNTIME_CONFIG.messagingSenderId || "871636523769",
+  appId: RUNTIME_CONFIG.appId || "1:871636523769:web:6cdf0bb117827e5d45e028",
+  measurementId: RUNTIME_CONFIG.measurementId || "G-97P2G1T653"
 };
 
 const hasFirebaseKeys = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.appId);
