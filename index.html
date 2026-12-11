@@ -3,12 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#071a35">
+<meta name="theme-color" content="#0b5ed7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta id="appleAppTitleMeta" name="apple-mobile-web-app-title" content="Aykut Oto Çekici">
-<meta name="description" content="Aykut Oto Çekici operasyon, sürücü ve işletme yönetim portalı.">
-<title id="pageTitle">Aykut Oto Çekici | Operasyon Yönetim Portalı</title>
+<title id="pageTitle">Aykut Oto Çekici | Sürücü & Yönetici Paneli</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -213,35 +212,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #vehicleMap{height:380px;width:100%;border-radius:14px;z-index:1;background:#e2e8f0;border:1px solid #cbd5e1}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#ffffff;color:#0f172a}
 #iyzipay-checkout-form{margin-top:12px}
-
-/* PREMIUM PORTAL EXPERIENCE */
-.portal-shell{max-width:1120px!important;gap:22px}
-.portal-hero{position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(120deg,#071a35 0%,#0b3b78 58%,#0b5ed7 100%);color:#fff;padding:clamp(22px,4vw,38px);box-shadow:0 18px 45px rgba(15,45,90,.16)}
-.portal-hero:after{content:"";position:absolute;width:300px;height:300px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-95px;top:-145px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
-.portal-hero-content{position:relative;z-index:1;max-width:720px}
-.portal-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
-.portal-hero h1{font-size:clamp(26px,4vw,38px);line-height:1.12;font-weight:900;letter-spacing:-.04em;margin:16px 0 10px}
-.portal-hero p{font-size:13px;line-height:1.75;color:rgba(255,255,255,.78);max-width:610px}
-.portal-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px}
-.portal-feature{border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.09);border-radius:15px;padding:13px;backdrop-filter:blur(8px)}
-.portal-feature b{display:block;font-size:12px;margin:7px 0 3px}
-.portal-feature span{display:block;color:rgba(255,255,255,.68);font-size:10px;line-height:1.5}
-.portal-feature-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.13);font-size:15px}
-.portal-auth-card{width:100%;max-width:570px;margin:0 auto}
-.portal-helper{max-width:570px;margin:0 auto;display:flex;align-items:flex-start;gap:10px;padding:13px 15px;border:1px solid #dbeafe;background:#eff6ff;border-radius:14px;color:#1e40af;font-size:11px;line-height:1.6}
-.portal-admin-layout{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,.82fr);gap:20px;align-items:start}
-.portal-admin-aside{border-radius:22px;background:#0f172a;color:#fff;padding:24px;position:sticky;top:92px}
-.portal-admin-aside h3{font-size:19px;font-weight:850;line-height:1.25;margin:10px 0}
-.portal-admin-aside p{font-size:12px;line-height:1.7;color:#cbd5e1}
-.portal-check-list{display:grid;gap:13px;margin-top:20px}
-.portal-check{display:flex;gap:10px;align-items:flex-start;font-size:11px;color:#e2e8f0;line-height:1.5}
-.portal-check i{font-style:normal;flex:0 0 23px;width:23px;height:23px;display:grid;place-items:center;background:#1d4ed8;border-radius:8px}
-.portal-login-card{width:100%;max-width:600px;margin:0 auto}
-.portal-section-label{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#2563eb}
-.portal-trust-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.portal-trust-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);font-size:10px;color:#eaf2ff}
-@media(max-width:760px){.portal-admin-layout{grid-template-columns:1fr}.portal-admin-aside{position:static;order:2}.portal-feature-grid{grid-template-columns:1fr;gap:8px}.portal-feature{display:flex;align-items:center;gap:10px;padding:10px}.portal-feature b{margin:0 0 2px}.portal-feature span{font-size:10px}.portal-feature-icon{flex:0 0 30px}.portal-hero{border-radius:19px}.portal-auth-card{max-width:none}.portal-shell{padding:12px!important}}
-
 </style>
 </head>
 <body class="min-h-screen">
@@ -288,23 +258,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <section id="driverSection" class="w-full min-h-screen flex flex-col">
 
   <!-- GİRİŞ / ÜYE OL / BAŞVURU SORGULA -->
-  <div id="driverAuth" class="portal-shell w-full mx-auto p-4 flex-1 flex flex-col justify-center space-y-5">
-    <section class="portal-hero">
-      <div class="portal-hero-content">
-        <span class="portal-eyebrow"><span>●</span> AYKUT OTO ÇEKİCİ • SÜRÜCÜ PORTALI</span>
-        <h1>Yol yardım operasyonunuz,<br>tek noktadan kontrolünüzde.</h1>
-        <p>Güvenli şekilde oturum açın; size atanan işleri görüntüleyin, tamamladığınız çekici operasyonlarını kaydedin ve çalışma sürecinizi kolayca takip edin.</p>
-        <div class="portal-trust-row"><span class="portal-trust-chip">✓ İş ve görev takibi</span><span class="portal-trust-chip">✓ Gelir / gider kaydı</span><span class="portal-trust-chip">✓ Yetkili konum paylaşımı</span></div>
-        <div class="portal-feature-grid">
-          <div class="portal-feature"><div class="portal-feature-icon">🚨</div><div><b>Gelen görevler</b><span>Yeni işleri ve görev durumlarını takip edin.</span></div></div>
-          <div class="portal-feature"><div class="portal-feature-icon">📍</div><div><b>Operasyon takibi</b><span>İşletme tarafından görüntülenebilen konum ve iş akışı.</span></div></div>
-          <div class="portal-feature"><div class="portal-feature-icon">📊</div><div><b>Kayıtlarınız</b><span>İş geçmişinizi ve bildirdiğiniz giderleri inceleyin.</span></div></div>
-        </div>
-      </div>
-    </section>
-    <div class="portal-auth-card app-card p-6 space-y-5 md:shadow-md">
+  <div id="driverAuth" class="w-full max-w-lg mx-auto p-4 flex-1 flex flex-col justify-center">
+    <div class="app-card p-6 space-y-5 md:shadow-md">
       <div>
-        <span class="portal-section-label">Sürücü hesabı</span>
+        <span class="text-xs font-bold text-[#0b5ed7] uppercase tracking-wider">Sürücü Portalı</span>
         <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Hoş Geldiniz</h2>
         <p class="text-xs text-slate-500 mt-1">İşletme kodunuz ve sürücü bilgilerinizle giriş yapın veya başvurun.</p>
       </div>
@@ -385,7 +342,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <div id="driverStatusResult" class="hidden"></div>
       </form>
     </div>
-    <div class="portal-helper"><span class="text-lg">ⓘ</span><div><b>İlk kez mi kullanıyorsunuz?</b><br>İşletmenizin size verdiği işletme koduyla üyelik başvurusu gönderin. Hesabınız işletme yöneticisi tarafından onaylandığında giriş yapabilirsiniz. Giriş bilgilerinizi kimseyle paylaşmayın.</div></div>
   </div>
 
   <!-- SÜRÜCÜ ÇALIŞMA ALANI -->
@@ -808,29 +764,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <!-- ========================================================= -->
 <section id="adminSection" class="hidden max-w-5xl mx-auto p-4 space-y-5">
 
-  <div id="adminLoginBox" class="portal-admin-layout mt-3">
-    <div class="portal-admin-aside">
-      <span class="portal-eyebrow">İŞLETME YÖNETİM MERKEZİ</span>
-      <h3>Operasyonunuzu yönetin. İşletmenizi büyütün.</h3>
-      <p>İşletmenize ait sürücüleri, çekici görevlerini, müşteri kayıtlarını ve finans hareketlerini tek yönetim alanından takip edin.</p>
-      <div class="portal-check-list">
-        <div class="portal-check"><i>✓</i><span><b>Operasyon yönetimi</b><br>Görev oluşturma, sürücü atama ve iş takibi.</span></div>
-        <div class="portal-check"><i>✓</i><span><b>Canlı filo görünümü</b><br>Yetkilendirilmiş sürücü konumlarını harita üzerinde izleme.</span></div>
-        <div class="portal-check"><i>✓</i><span><b>Finans ve müşteri kayıtları</b><br>Gelir, gider, cari ve personel kayıtlarını yönetme.</span></div>
-        <div class="portal-check"><i>✓</i><span><b>İşletmeye özel alan</b><br>Her işletmenin kendi kodu ve yönetim hesabıyla çalışma.</span></div>
-      </div>
-      <div class="mt-6 pt-4 border-t border-white/10 text-[10px] text-slate-400 leading-relaxed">Hesabınıza yalnızca size tanımlanmış işletme kodu ve yönetici şifresiyle erişin. Ortak cihazlarda oturumunuzu kapatın.</div>
-    </div>
-    <div class="portal-login-card app-card p-6 space-y-5 md:shadow-md">
+  <div id="adminLoginBox" class="app-card p-6 max-w-lg mx-auto space-y-5 mt-4 md:shadow-md">
     <div>
       <span class="text-xs font-bold text-[#0b5ed7] uppercase tracking-wider">Yönetim & İşletme Portalı</span>
-      <h2 class="text-xl font-extrabold text-slate-900 mt-1">Yönetim hesabınıza giriş yapın</h2>
-      <p class="text-xs text-slate-500 mt-0.5">İşletme hesabınıza giriş yapın, yeni işletme başvurusu oluşturun veya mevcut başvurunuzun durumunu sorgulayın.</p>
+      <h2 class="text-xl font-extrabold text-slate-900 mt-1">İşletme veya Genel Yönetici Girişi</h2>
+      <p class="text-xs text-slate-500 mt-0.5">Yeni işletme kaydında telefon ve Gmail zorunludur; aynı telefon veya Gmail ile 2. kayıt açılamaz.</p>
     </div>
 
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-xl">
       <button id="adminModeLoginTab" type="button" class="py-2 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-sm">İşletme Girişi</button>
-      <button id="adminModeCreateTab" type="button" class="py-2 rounded-lg text-[11px] font-bold text-slate-500">Ücretsiz Demo Başlat</button>
+      <button id="adminModeCreateTab" type="button" class="py-2 rounded-lg text-[11px] font-bold text-slate-500">İşletme Aç (7 Gün)</button>
       <button id="adminModeStatusTab" type="button" class="py-2 rounded-lg text-[11px] font-bold text-slate-500">Başvuru Sorgula</button>
       <button id="adminModeSuperTab" type="button" class="py-2 rounded-lg text-[11px] font-bold text-slate-500">Genel Yönetici</button>
     </div>
@@ -844,7 +787,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <label class="app-label">Yönetici Şifresi</label>
         <input id="adminLoginPassword" class="app-field" type="password" required autocomplete="current-password" placeholder="Şifrenizi girin">
       </div>
-      <button type="submit" class="btn-primary-blue w-full py-3">Güvenli Giriş Yap</button>
+      <button type="submit" class="btn-primary-blue w-full py-3">İşletme Paneline Gir</button>
     </form>
 
     <form id="createCompanyDemoForm" class="hidden space-y-3.5">
@@ -883,7 +826,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <label class="app-label">Yönetici Şifresi <span class="text-rose-500">*</span></label>
         <input id="newCompanyAdminPass" class="app-field" type="password" minlength="4" required placeholder="En az 4 karakter">
       </div>
-      <button type="submit" class="btn-primary-blue w-full py-3">Ücretsiz Demo Başvurusu Gönder</button>
+      <button type="submit" class="btn-primary-blue w-full py-3">İşletme Başvurusu Gönder (7 Gün Demo)</button>
     </form>
 
     <form id="adminStatusCheckForm" class="hidden space-y-3.5">
@@ -913,7 +856,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </div>
       <button type="submit" class="btn-dark-save w-full py-3">Genel Yönetici Panelini Aç</button>
     </form>
-    </div>
   </div>
 
   <!-- GENEL YÖNETİCİ PANELİ -->
