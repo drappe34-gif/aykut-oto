@@ -744,24 +744,29 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <script>
 // =========================================================
-// FIREBASE BAŞLATMA & OTURUM ROZETİ SENKRONİZASYONU
+// FIREBASE BAŞLATMA, CUSTOM CLAIM KONTROLÜ & RTDB YARDIMCILARI
 // =========================================================
 const FIREBASE_CONFIG = {
-  apiKey: "YOUR_API_KEY",
+  apiKey: "",
   authDomain: "aykut-oto-servis.firebaseapp.com",
   databaseURL: "https://aykut-oto-servis-default-rtdb.firebaseio.com",
   projectId: "aykut-oto-servis",
   storageBucket: "aykut-oto-servis.appspot.com",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  messagingSenderId: "",
+  appId: ""
 };
 
-if (!firebase.apps.length) {
-  firebase.initializeApp(FIREBASE_CONFIG);
-}
+const hasFirebaseKeys = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.appId);
+let auth = null;
+let db = null;
 
-const auth = firebase.auth();
-const db = firebase.database();
+if (hasFirebaseKeys && typeof firebase !== "undefined") {
+  if (!firebase.apps.length) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+  }
+  auth = firebase.auth();
+  db = firebase.database();
+}
 
 window.aykutSession = {
   user: null,
@@ -832,11 +837,19 @@ function openNewExpenseForm() {
   switchDriverTab("tabExpense");
 }
 
-function syncLiveChanges(forceRefresh = false) {
-  if (auth.currentUser) {
-    applyAuthSession(auth.currentUser, forceRefresh);
-  } else {
-    setCloudBadge("Oturum Bekleniyor", "waiting");
+// Kural dosyasına uyumlu RTDB okuma / sorgulama yardımcıları
+async function readByCompany(path, companyId) {
+  if (!db || !companyId) return null;
+  try {
+    const snap = await db
+      .ref(path)
+      .orderByChild("companyId")
+      .equalTo(companyId)
+      .once("value");
+    return snap.exists() ? snap.val() : null;
+  } catch (err) {
+    console.error(`[RTDB READ ERROR] ${path}:`, err.code || err.message);
+    return null;
   }
 }
 
@@ -851,7 +864,7 @@ async function applyAuthSession(user, forceRefresh = false) {
       companyId: null,
       driverId: null
     };
-    setCloudBadge("Oturum Bekleniyor", "waiting");
+    setCloudBadge(hasFirebaseKeys ? "Oturum Bekleniyor" : "Yapılandırma Bekleniyor", hasFirebaseKeys ? "waiting" : "warn");
     document.getElementById("driverAuth")?.classList.remove("hidden");
     document.getElementById("driverWorkspace")?.classList.add("hidden");
     document.getElementById("driverBottomNav")?.classList.add("hidden");
@@ -863,7 +876,7 @@ async function applyAuthSession(user, forceRefresh = false) {
     const tokenResult = await user.getIdTokenResult(forceRefresh);
     claims = tokenResult.claims || {};
   } catch (err) {
-    console.error("Token okunamadı:", err);
+    console.error("Token claim'leri okunamadı:", err);
   }
 
   const superAdmin = claims.superAdmin === true;
@@ -874,36 +887,34 @@ async function applyAuthSession(user, forceRefresh = false) {
 
   window.aykutSession = { user, claims, role, approved, superAdmin, companyId, driverId };
 
-  const labelEmail = user.email || user.uid;
+  const userLabel = user.email || user.uid;
   if (superAdmin) {
-    setCloudBadge(`Süper Yönetici • ${labelEmail}`, "active");
+    setCloudBadge(`Süper Yönetici • ${userLabel}`, "active");
   } else if (approved && role && companyId) {
     const roleText = role === "owner" ? "İşletme Sahibi" : role === "driver" ? "Sürücü" : role;
     setCloudBadge(`${roleText} • ${companyId}`, "active");
   } else {
-    setCloudBadge(`Onay Bekleniyor • ${labelEmail}`, "warn");
+    setCloudBadge(`Onay Bekleniyor • ${userLabel}`, "warn");
   }
 
   const welcomeEl = document.getElementById("driverWelcome");
-  if (welcomeEl) {
-    welcomeEl.textContent = `Merhaba, ${user.displayName || labelEmail}`;
-  }
+  if (welcomeEl) welcomeEl.textContent = `Merhaba, ${user.displayName || userLabel}`;
 
   const subEl = document.getElementById("driverCompanySubtitle");
   if (subEl) {
     subEl.textContent = companyId
       ? `Firma: ${companyId} • Aracınıza iş ve gider ekleyebilirsiniz.`
-      : "Hesabınız için firma veya onay yetkisi bekleniyor.";
+      : "Hesabınız için onay (approved: true) veya firma (companyId) yetkisi bekleniyor.";
   }
 
   const profileCard = document.getElementById("driverProfileCard");
   if (profileCard) {
     profileCard.innerHTML = `
-      <div><b>E-posta:</b> ${labelEmail}</div>
+      <div><b>E-posta:</b> ${userLabel}</div>
       <div><b>UID:</b> ${user.uid}</div>
       <div><b>Rol:</b> ${role || "Tanımsız"}</div>
-      <div><b>Onay Durumu:</b> ${approved ? "Onaylı" : "Onay Bekleniyor"}</div>
-      <div><b>Firma Kodu:</b> ${companyId || "Tanımsız"}</div>
+      <div><b>Onay:</b> ${approved ? "Onaylı" : "Onay Bekleniyor"}</div>
+      <div><b>Firma ID:</b> ${companyId || "Tanımsız"}</div>
     `;
   }
 
@@ -913,17 +924,33 @@ async function applyAuthSession(user, forceRefresh = false) {
   switchDriverTab("tabHome");
 }
 
-auth.onAuthStateChanged(async (user) => {
-  try {
-    await applyAuthSession(user, false);
-  } catch (err) {
-    console.error("onAuthStateChanged hatası:", err);
-    setCloudBadge("Oturum Hatası", "error");
-    showToast(`Oturum durumu kontrol edilemedi: ${err.message}`);
+function syncLiveChanges(forceRefresh = false) {
+  if (!auth) {
+    setCloudBadge("Yapılandırma Bekleniyor", "warn");
+    return;
   }
-});
+  if (auth.currentUser) {
+    applyAuthSession(auth.currentUser, forceRefresh);
+  } else {
+    setCloudBadge("Oturum Bekleniyor", "waiting");
+  }
+}
 
-// Sekme geçişleri (Giriş Yap / Üye Ol / Başvuru Sorgula)
+if (auth) {
+  auth.onAuthStateChanged(async (user) => {
+    try {
+      await applyAuthSession(user, false);
+    } catch (err) {
+      console.error("onAuthStateChanged hatası:", err);
+      setCloudBadge("Oturum Hatası", "error");
+      showToast(`Oturum kontrolü başarısız: ${err.message}`);
+    }
+  });
+} else {
+  setCloudBadge("Yapılandırma Bekleniyor", "warn");
+}
+
+// Sekme geçişleri
 document.getElementById("loginTab")?.addEventListener("click", () => {
   document.getElementById("driverLoginForm")?.classList.remove("hidden");
   document.getElementById("driverRegisterForm")?.classList.add("hidden");
@@ -945,6 +972,10 @@ document.getElementById("driverStatusTab")?.addEventListener("click", () => {
 // E-posta & Şifre ile Giriş
 document.getElementById("driverLoginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!auth) {
+    showToast("Firebase yapılandırması (apiKey / appId) eksik.");
+    return;
+  }
   const email = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value;
   setCloudBadge("Oturum Açılıyor...", "waiting");
@@ -962,6 +993,10 @@ document.getElementById("driverLoginForm")?.addEventListener("submit", async (e)
 // Başvuru Durumu Sorgula
 document.getElementById("driverStatusCheckForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!auth) {
+    showToast("Firebase yapılandırması (apiKey / appId) eksik.");
+    return;
+  }
   const email = document.getElementById("driverQueryEmail").value.trim();
   const password = document.getElementById("driverQueryPassword").value;
   const resultEl = document.getElementById("driverStatusResult");
@@ -986,6 +1021,7 @@ document.getElementById("driverStatusCheckForm")?.addEventListener("submit", asy
 
 // Çıkış Yap
 document.getElementById("driverLogout")?.addEventListener("click", async () => {
+  if (!auth) return;
   try {
     await auth.signOut();
     showToast("Oturum kapatıldı.");
