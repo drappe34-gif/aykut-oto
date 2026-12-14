@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta id="appleAppTitleMeta" name="apple-mobile-web-app-title" content="Aykut Oto Çekici">
 <link id="appManifest" rel="manifest" href="manifest.json">
-<script>if(new URLSearchParams(location.search).get("panel")==="yonetim"||location.hash==="#yonetim")document.getElementById("appManifest").href="yonetim-manifest.json";</script>
+<script>(function(){var m=new URLSearchParams(location.search).get("panel")||location.hash.replace("#","");var l=document.getElementById("appManifest");if(m==="genel")l.href="genel-manifest.json";else if(m==="yonetim")l.href="yonetim-manifest.json";})();</script>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title id="pageTitle">Aykut Oto Çekici | Sürücü & Yönetici Paneli</title>
@@ -291,6 +291,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 /* Sade yönetici modu (?panel=yonetim) */
 body.admin-only{padding-bottom:24px}
+#adminModeSuperTab{display:none!important}
+body.super-mode #adminModeLoginTab,
+body.super-mode #adminModeSuperTab{display:none!important}
+body.admin-only #adminModeLoginTab{display:none!important}
 body.admin-only .bottom-nav,
 body.admin-only #modeSwitchBtn,
 body.admin-only #driverSection,
@@ -894,7 +898,7 @@ body.admin-only #adminModeStatusTab{display:none!important}
       <p class="text-xs text-slate-400 mt-0.5">Yeni işletme kaydında telefon ve Gmail zorunludur; aynı telefon veya Gmail ile 2. kayıt açılamaz.</p>
     </div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-[#0b121e] border border-slate-800 rounded-xl">
+    <div class="grid grid-cols-3 gap-1.5 p-1 bg-[#0b121e] border border-slate-800 rounded-xl">
       <button id="adminModeLoginTab" type="button" class="py-2 rounded-lg text-[11px] font-extrabold bg-cyan-400 text-slate-950 shadow-sm">İşletme Girişi</button>
       <button id="adminModeCreateTab" type="button" class="py-2 rounded-lg text-[11px] font-bold text-slate-400">İşletme Aç (7 Gün)</button>
       <button id="adminModeStatusTab" type="button" class="py-2 rounded-lg text-[11px] font-bold text-slate-400">Başvuru Sorgula</button>
@@ -4255,20 +4259,29 @@ applyCompanyBranding(getCompany(activeCompanyId));
 renderDriver();
 
 
-/* SADE YÖNETİCİ MODU: index.html?panel=yonetim veya #yonetim */
+/* AYRI ADRESLER:
+   ?panel=genel   -> sadece Genel Yönetici girişi (normal sayfada hiç görünmez)
+   ?panel=yonetim -> sade işletme yönetici girişi */
 (function adminOnlyMode(){
   const p=new URLSearchParams(location.search);
-  if(p.get("panel")!=="yonetim" && location.hash!=="#yonetim")return;
+  const mode=p.get("panel")||location.hash.replace("#","");
+  if(mode!=="genel" && mode!=="yonetim")return;
   document.body.classList.add("admin-only");
-  document.title="Yönetim Paneli";
+  if(mode==="genel")document.body.classList.add("super-mode");
+  document.title=mode==="genel"?"Genel Yönetim":"Yönetim Paneli";
   $("adminSection").classList.remove("hidden");
   $("driverSection").classList.add("hidden");
   stopDriverTracking();
-  const grid=$("adminModeLoginTab").parentElement;
-  grid.className="grid grid-cols-2 gap-1.5 p-1 bg-[#0b121e] border border-slate-800 rounded-xl";
-  setAdminAuthTab(p.get("tip")==="isletme"?"login":"super");
+  $("adminModeLoginTab").parentElement.classList.add("hidden");
+  if(mode==="genel"){
+    // Genel yönetici formunu bu adreste elle aç
+    $("adminModeSuperTab").style.setProperty("display","block","important");
+    setAdminAuthTab("super");
+  }else{
+    setAdminAuthTab("login");
+  }
   applyCompanyBranding(getCompany(activeCompanyId));
-  $("globalBrandSub").textContent="YÖNETİM PORTALI";
+  $("globalBrandSub").textContent=mode==="genel"?"GENEL YÖNETİM":"YÖNETİM PORTALI";
 })();
 
 syncLiveChanges(false).then(()=>{
