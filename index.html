@@ -7,7 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta id="appleAppTitleMeta" name="apple-mobile-web-app-title" content="Aykut Oto Çekici">
-<link rel="manifest" href="manifest.json">
+<link id="appManifest" rel="manifest" href="manifest.json">
+<script>if(new URLSearchParams(location.search).get("panel")==="yonetim"||location.hash==="#yonetim")document.getElementById("appManifest").href="yonetim-manifest.json";</script>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title id="pageTitle">Aykut Oto Çekici | Sürücü & Yönetici Paneli</title>
@@ -287,6 +288,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
   border:1px solid rgba(148,163,184,0.22);
 }
 #iyzipay-checkout-form{margin-top:12px}
+
+/* Sade yönetici modu (?panel=yonetim) */
+body.admin-only{padding-bottom:24px}
+body.admin-only .bottom-nav,
+body.admin-only #modeSwitchBtn,
+body.admin-only #driverSection,
+body.admin-only #adminModeCreateTab,
+body.admin-only #adminModeStatusTab{display:none!important}
 </style>
 </head>
 <body class="min-h-screen">
@@ -4245,8 +4254,25 @@ try{
 applyCompanyBranding(getCompany(activeCompanyId));
 renderDriver();
 
+
+/* SADE YÖNETİCİ MODU: index.html?panel=yonetim veya #yonetim */
+(function adminOnlyMode(){
+  const p=new URLSearchParams(location.search);
+  if(p.get("panel")!=="yonetim" && location.hash!=="#yonetim")return;
+  document.body.classList.add("admin-only");
+  document.title="Yönetim Paneli";
+  $("adminSection").classList.remove("hidden");
+  $("driverSection").classList.add("hidden");
+  stopDriverTracking();
+  const grid=$("adminModeLoginTab").parentElement;
+  grid.className="grid grid-cols-2 gap-1.5 p-1 bg-[#0b121e] border border-slate-800 rounded-xl";
+  setAdminAuthTab(p.get("tip")==="isletme"?"login":"super");
+  applyCompanyBranding(getCompany(activeCompanyId));
+  $("globalBrandSub").textContent="YÖNETİM PORTALI";
+})();
+
 syncLiveChanges(false).then(()=>{
-  if(activeDriver)startDriverTracking();
+  if(activeDriver&&!document.body.classList.contains("admin-only"))startDriverTracking();
   const params=new URLSearchParams(window.location.search);
   const urlOrderId=params.get("orderId") || params.get("token") || "";
   const urlCompanyId=params.get("companyId") || "";
