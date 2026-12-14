@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta id="appleAppTitleMeta" name="apple-mobile-web-app-title" content="Aykut Oto Çekici">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title id="pageTitle">Aykut Oto Çekici | Sürücü & Yönetici Paneli</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -1393,55 +1396,10 @@ const BANK_INFO = {
   iban: "TR53 0006 2000 5950 0006 6773 76"
 };
 
-/* PWA Manifest & Service Worker Kaydı */
-(function attachPwa(){
-  try{
-    const manifestData = {
-      name: "Aykut Oto Çekici",
-      short_name: "Aykut Çekici",
-      start_url: ".",
-      scope: ".",
-      display: "standalone",
-      orientation: "portrait-primary",
-      background_color: "#070b12",
-      theme_color: "#070b12",
-      icons: [{
-        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2306b6d4'/%3E%3Ctext x='50' y='63' font-family='Arial' font-weight='900' font-size='42' fill='%2304131a' text-anchor='middle'%3EAO%3C/text%3E%3C/svg%3E",
-        sizes: "512x512",
-        type: "image/svg+xml",
-        purpose: "any maskable"
-      }]
-    };
-    const blob = new Blob([JSON.stringify(manifestData)], {type: "application/json"});
-    const link = document.createElement("link");
-    link.rel = "manifest";
-    link.href = URL.createObjectURL(blob);
-    document.head.appendChild(link);
-  }catch(e){}
-
-  if("serviceWorker" in navigator){
-    const swCode = `
-      const CACHE_NAME = "aykut-cekici-mobile-v1";
-      self.addEventListener("install", (event) => {
-        self.skipWaiting();
-      });
-      self.addEventListener("activate", (event) => {
-        event.waitUntil(self.clients.claim());
-      });
-      self.addEventListener("fetch", (event) => {
-        if (event.request.method !== "GET") return;
-        const url = new URL(event.request.url);
-        if (url.hostname.includes("firebaseio.com")) return;
-        event.respondWith(
-          fetch(event.request).catch(() => caches.match(event.request))
-        );
-      });
-    `;
-    const swBlob = new Blob([swCode], {type: "application/javascript"});
-    const swUrl = URL.createObjectURL(swBlob);
-    navigator.serviceWorker.register(swUrl).catch(()=>{});
-  }
-})();
+/* PWA: gerçek manifest.json ve sw.js dosyaları kullanılır */
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{ navigator.serviceWorker.register("./sw.js").catch(()=>{}); });
+}
 
 const DB="https://aykut-oto-servis-default-rtdb.firebaseio.com";
 const K={
