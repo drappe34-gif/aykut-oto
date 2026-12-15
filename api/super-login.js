@@ -2,11 +2,23 @@
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 
+function getCredential() {
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  let privateKey = process.env.FIREBASE_PRIVATE_KEY;
+  if (projectId && clientEmail && privateKey) {
+    privateKey = privateKey.replace(/^"|"$/g, "").replace(/\\n/g, "\n");
+    return admin.credential.cert({ projectId, clientEmail, privateKey });
+  }
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    return admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT));
+  }
+  return null;
+}
+
 function initAdmin() {
   if (!admin.apps.length) {
-    admin.initializeApp({
-      credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)),
-    });
+    admin.initializeApp({ credential: getCredential() });
   }
 }
 
@@ -21,13 +33,12 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "method_not_allowed" });
 
   const expected = process.env.SUPER_ADMIN_PASSWORD;
-  if (!expected || !process.env.FIREBASE_SERVICE_ACCOUNT) {
-    return res.status(500).json({ error: "server_not_configured" });
-  }
+  if (!expected) return res.status(500).json({ error: "missing_SUPER_ADMIN_PASSWORD" });
+  if (!getCredential()) return res.status(500).json({ error: "missing_firebase_credentials" });
 
   const password = (req.body && req.body.password) || "";
   if (!safeEqual(password, expected)) {
-    await new Promise((r) => setTimeout(r, 1500)); // deneme-yanılmayı yavaşlat
+    await new Promise((r) => setTimeout(r, 1500));
     return res.status(401).json({ error: "wrong_password" });
   }
 
