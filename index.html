@@ -1402,7 +1402,6 @@ body.admin-only #adminModeStatusTab{display:none!important}
 const TRIAL_DAYS = 7;
 const DEMO_HISTORY_KEY = "aykut_cekici_used_demos_v1";
 
-const MASTER_ADMIN_PASS = "Aaef7c82a12*";
 const BANK_INFO = {
   bankName: "GARANTİ BANKASI",
   accountHolder: "CÜNEYT ÜN",
@@ -1415,6 +1414,38 @@ if("serviceWorker" in navigator){
 }
 
 const DB="https://aykut-oto-servis-default-rtdb.firebaseio.com";
+
+/* GENEL YÖNETİCİ OTURUMU: şifre sunucuda (/api/super-login) doğrulanır */
+const FIREBASE_API_KEY="BURAYA_WEB_API_KEY";
+let superAuth=null;
+async function startSuperSession(customToken){
+  const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${FIREBASE_API_KEY}`,{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({token:customToken,returnSecureToken:true})
+  });
+  const j=await r.json();
+  if(!r.ok)throw new Error("Firebase oturumu açılamadı");
+  superAuth={idToken:j.idToken,refreshToken:j.refreshToken,exp:Date.now()+(Number(j.expiresIn)-120)*1000};
+}
+async function getDbAuth(){
+  if(!superAuth)return "";
+  if(Date.now()>superAuth.exp){
+    try{
+      const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FIREBASE_API_KEY}`,{
+        method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(superAuth.refreshToken)
+      });
+      const j=await r.json();
+      if(!r.ok)throw new Error("refresh");
+      superAuth={idToken:j.id_token,refreshToken:j.refresh_token,exp:Date.now()+(Number(j.expires_in)-120)*1000};
+    }catch(e){superAuth=null;return "";}
+  }
+  return superAuth.idToken;
+}
+async function dbUrl(path){
+  const t=await getDbAuth();
+  return `${DB}/${path}.json`+(t?`?auth=${encodeURIComponent(t)}`:"");
+}
 const K={
   companies:"aykut_cekici_companies_v1",
   drivers:"aykut_cekici_driver_accounts_v3",
@@ -1707,7 +1738,7 @@ function normalize(value){
 function keyFor(node){return K[node]}
 
 async function cloudGet(node){
-  const res=await fetch(`${DB}/${keyFor(node)}.json`,{cache:"no-store"});
+  const res=await fetch(await dbUrl(keyFor(node)),{cache:"no-store"});
   if(!res.ok)throw new Error(node+" okunamadı.");
   const result=normalize(await res.json());
   data[node]=result;
@@ -1718,7 +1749,7 @@ async function cloudGet(node){
 async function cloudSave(node,list){
   const obj={};
   list.forEach((item,i)=>{obj[item.id||`${node}_${i}`]=item});
-  const res=await fetch(`${DB}/${keyFor(node)}.json`,{
+  const res=await fetch(await dbUrl(keyFor(node)),{
     method:"PUT",
     headers:{"Content-Type":"application/json"},
     body:JSON.stringify(obj)
@@ -2014,7 +2045,7 @@ async function syncLiveChanges(showToast=false){
   try{
     const responses=await Promise.all(
       ALL_NODES.map(async node=>{
-        const res=await fetch(`${DB}/${keyFor(node)}.json`,{cache:"no-store"});
+        const res=await fetch(await dbUrl(keyFor(node)),{cache:"no-store"});
         if(!res.ok)throw new Error(node);
         return {node,list:normalize(await res.json())};
       })
@@ -2903,7 +2934,7 @@ async function saveDriverLocation(position){
     speed:coords.speed,heading:coords.heading,updatedAt:now,online:true
   };
   try{
-    const response=await fetch(`${DB}/${LOCATION_NODE}/${encodeURIComponent(activeDriver.id)}.json`,{
+    const response=await fetch(await dbUrl(`${LOCATION_NODE}/${encodeURIComponent(activeDriver.id)}`),{
       method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(location)
     });
     if(!response.ok)throw new Error("HTTP "+response.status);
@@ -2930,7 +2961,7 @@ async function stopDriverTracking(){
   }
   if(!activeDriver)return;
   try{
-    await fetch(`${DB}/${LOCATION_NODE}/${encodeURIComponent(activeDriver.id)}.json`,{
+    await fetch(await dbUrl(`${LOCATION_NODE}/${encodeURIComponent(activeDriver.id)}`),{
       method:"PATCH",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({online:false,stoppedAt:Date.now(),updatedAt:Date.now()})
     });
@@ -2949,7 +2980,7 @@ function initVehicleMap(){
 async function refreshVehicleLocations(){
   if(!adminUnlocked)return;
   try{
-    const response=await fetch(`${DB}/${LOCATION_NODE}.json`,{cache:"no-store"});
+    const response=await fetch(await dbUrl(LOCATION_NODE),{cache:"no-store"});
     if(!response.ok)return;
     const raw=await response.json();
     const cid=normCode(activeCompanyId);
@@ -3137,7 +3168,15 @@ $("adminLoginForm").onsubmit=async e=>{
 $("superAdminLoginForm").onsubmit=async e=>{
   e.preventDefault();
   const pass=$("superAdminPassword").value;
-  if(pass!==MASTER_ADMIN_PASS)return notify("Genel yönetici şifresi hatalı.");
+  const btn=e.target.querySelector("button[type=submit]");
+  if(btn)btn.disabled=true;
+  try{
+    const r=await fetch("/api/super-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pass})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){ if(btn)btn.disabled=false; return notify(r.status===401?"Genel yönetici şifresi hatalı.":"Giriş yapılamadı, daha sonra tekrar deneyin."); }
+    try{ await startSuperSession(j.token); }catch(err){ console.warn("Firebase oturumu açılamadı:",err.message); }
+  }catch(err){ if(btn)btn.disabled=false; return notify("Sunucuya ulaşılamadı."); }
+  if(btn)btn.disabled=false;
   try{
     await Promise.all([cloudGet("companies"), cloudGet("drivers")]);
     superAdminUnlocked=true;
@@ -3155,6 +3194,7 @@ $("superAdminLoginForm").onsubmit=async e=>{
 
 $("superLogoutBtn").onclick=()=>{
   superAdminUnlocked=false;
+  superAuth=null;
   $("superAdminDashboard").classList.add("hidden");
   $("adminLoginBox").classList.remove("hidden");
   applyCompanyBranding(getCompany(activeCompanyId));
