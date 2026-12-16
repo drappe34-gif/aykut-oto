@@ -1,0 +1,39 @@
+// Yetkiye göre kısıtlı veri erişimi: yalnızca firma ve sürücü kayıtları.
+const L = require("./_lib");
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const node = String(req.query.node || "");
+    if (!L.PATHS[node]) return L.send(res, 400, { error: "Geçersiz veri alanı." });
+    const role = L.roleFrom(req);
+
+    if (req.method === "GET") return L.send(res, 200, L.readFilter(node, role, await L.io.read(node)));
+
+    if (!role) return L.send(res, 401, { error: "Oturum gerekli." });
+    const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+
+    if (req.method === "PUT") {
+      const list = Array.isArray(b.list) ? b.list : [];
+      if (list.length > 3000) return L.send(res, 413, { error: "Çok fazla kayıt." });
+      await L.io.tx(node, (cur) => L.mergeWrite(node, role, cur, list));
+      return L.send(res, 200, { ok: true });
+    }
+
+    if (req.method === "POST" && req.query.action === "change-password") {
+      const oldP = String(b.oldPassword || ""), newP = String(b.newPassword || "");
+      if (newP.length < 4) return L.send(res, 400, { error: "Şifre en az 4 karakter olmalıdır." });
+      const isDrv = role.r === "driver", n = isDrv ? "drivers" : "companies";
+      const [pf, hf] = isDrv ? ["password", "passHash"] : ["adminPassword", "adminPassHash"];
+      const all = await L.io.read(n);
+      const key = Object.keys(all).find((k) => (isDrv ? all[k].id === role.d : L.normCode(all[k].id) === role.c));
+      if (!key || role.r === "super") return L.send(res, 403, { error: "Yetkisiz." });
+      if (!L.checkPw(all[key], pf, hf, oldP).ok) { await L.delay(1200); return L.send(res, 401, { error: "Mevcut şifreniz hatalı." }); }
+      await L.io.tx(n, (cur) => { cur[key][hf] = L.hashPw(newP); delete cur[key][pf]; return cur; });
+      return L.send(res, 200, { ok: true });
+    }
+    return L.send(res, 405, { error: "Yöntem desteklenmiyor." });
+  } catch (e) {
+    return L.send(res, 500, { error: "Sunucu hatası." });
+  }
+};

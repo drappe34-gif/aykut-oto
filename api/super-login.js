@@ -49,7 +49,9 @@ module.exports = async (req, res) => {
       admin.initializeApp({ credential: getCredential() });
     }
     const token = await admin.auth().createCustomToken("super-admin", { role: "super" });
-    return res.status(200).json({ token });
+    let session = null;
+    try { session = require("./_lib").sign({ r: "super" }, 8 * 3600); } catch (e) {}
+    return res.status(200).json({ token, session });
   } catch (e) {
     // Gizli değer içermeyen kısa hata nedeni
     return res.status(500).json({ error: "firebase_error", detail: String((e && e.message) || e).slice(0, 160) });
