@@ -3250,17 +3250,23 @@ $("adminModeSuperTab").onclick=()=>setAdminAuthTab("super");
 })();
 
 /* PORTAL: sol menü, sayfa geçişleri ve ana sayfa */
-const PORTAL_CONTACT={ phone:"", whatsapp:"", email:"", address:"", hours:"" }; // boş bırakılanlar gösterilmez
 let portalOn=false;
 (function portalInit(){
   const y=new Date().getFullYear(); $("pnYear").textContent=y; $("hmYear").textContent=y;
-  const C=PORTAL_CONTACT, rows=[];
-  if(C.phone)rows.push(`<a href="tel:${C.phone.replace(/\s/g,"")}">Telefon: ${C.phone}</a>`);
-  if(C.whatsapp)rows.push(`<a href="https://wa.me/${C.whatsapp.replace(/\D/g,"")}" target="_blank" rel="noopener">WhatsApp: ${C.whatsapp}</a>`);
-  if(C.email)rows.push(`<a href="mailto:${C.email}">E-posta: ${C.email}</a>`);
-  if(C.address)rows.push(`<div>Adres: ${C.address}</div>`);
-  if(C.hours)rows.push(`<div>Çalışma saatleri: ${C.hours}</div>`);
-  $("homeContact").innerHTML=rows.length?rows.join(""):'<div>Başvuru ve bilgi için menüden İşletme Kaydı bölümünü kullanabilirsiniz.</div>';
+  const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const safeUrl=u=>/^https?:\/\//i.test(u)?u:"";
+  function renderContact(C){
+    C=C||{};const rows=[];
+    if(C.phone)rows.push(`<a href="tel:${esc(String(C.phone).replace(/[^\d+]/g,""))}">Telefon: ${esc(C.phone)}</a>`);
+    if(C.whatsapp)rows.push(`<a href="https://wa.me/${esc(String(C.whatsapp).replace(/\D/g,""))}" target="_blank" rel="noopener">WhatsApp: ${esc(C.whatsapp)}</a>`);
+    if(C.email)rows.push(`<a href="mailto:${esc(C.email)}">E-posta: ${esc(C.email)}</a>`);
+    if(C.address)rows.push(`<div>Adres: ${esc(C.address)}</div>`);
+    if(C.hours)rows.push(`<div>Çalışma saatleri: ${esc(C.hours)}</div>`);
+    if(safeUrl(C.mapUrl))rows.push(`<a href="${esc(C.mapUrl)}" target="_blank" rel="noopener">Haritada Aç</a>`);
+    $("homeContact").innerHTML=rows.length?rows.join(""):"<div>Başvuru ve bilgi için menüden İşletme Kaydı bölümünü kullanabilirsiniz.</div>";
+  }
+  renderContact(null);
+  fetch("iletisim.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(renderContact).catch(()=>{});
   [$("loginTab"),$("adminModeLoginTab")].forEach(b=>b.parentElement.classList.add("portal-hide-tabs"));
   const nav=$("portalNav");
   const closeNav=()=>{nav.classList.remove("open");$("pnScrim").classList.remove("show");};
