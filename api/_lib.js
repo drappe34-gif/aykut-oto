@@ -20,7 +20,7 @@ function adminApp() {
     } else cred = admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT));
     admin.initializeApp({
       credential: cred,
-      databaseURL: process.env.FIREBASE_DATABASE_URL || "https://aykut-oto-servis-default-rtdb.firebaseio.com",
+      databaseURL: process.env.FIREBASE_DATABASE_URL || process.env.FIREBASE_DB_URL || "https://aykut-oto-servis-default-rtdb.firebaseio.com",
     });
   }
   return admin;
@@ -36,6 +36,13 @@ const io = {
     const r = await adminApp().database().ref(PATHS[node]).transaction((cur) => fn(toObj(cur)));
     return r.committed;
   },
+};
+
+// Herhangi bir yola doğrudan erişim (ödeme siparişleri vb.)
+const raw = {
+  async get(p) { return (await adminApp().database().ref(p).once("value")).val(); },
+  async set(p, v) { await adminApp().database().ref(p).set(v); },
+  async tx(p, fn) { return (await adminApp().database().ref(p).transaction(fn)).committed; },
 };
 
 // ---- Oturum anahtarı ----
@@ -148,4 +155,4 @@ function mergeWrite(node, role, current, list) {
 
 const send = (res, code, obj) => res.status(code).json(obj);
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
-module.exports = { PATHS, io, sign, verify, roleFrom, hashPw, checkPw, strip, visible, readFilter, mergeWrite, normCode, normEmail, send, delay };
+module.exports = { PATHS, io, raw, sign, verify, roleFrom, hashPw, checkPw, strip, visible, readFilter, mergeWrite, normCode, normEmail, send, delay };

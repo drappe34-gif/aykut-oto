@@ -1,111 +1,64 @@
+// iyzico dönüşü: ödemeyi iyzico'dan doğrular, yalnızca saklı siparişe göre, bir kez etkinleştirir.
+const crypto = require("crypto");
+const L = require("../_lib");
+const { PLANS, orderKey } = require("../_plans");
 
-import crypto from "crypto";
+const iyziAuth = (apiKey, secretKey, rnd, body) =>
+  `IYZWS ${apiKey}:${crypto.createHash("sha256").update(apiKey + rnd + secretKey + body, "utf8").digest("base64")}`;
 
-const PLAN_DAYS = {
-  starter_monthly: 30,
-  starter_yearly: 365,
-  pro_monthly: 30,
-  pro_yearly: 365
-};
-
-function generateIyzicoAuth(apiKey, secretKey, randomKey, bodyString) {
-  const hashStr = apiKey + randomKey + secretKey + bodyString;
-  const hash = crypto.createHash("sha256").update(hashStr, "utf8").digest("base64");
-  return `IYZWS ${apiKey}:${hash}`;
-}
-
-export default async function handler(req, res) {
+module.exports = async (req, res) => {
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "aykut-oto.vercel.app";
+  const back = (ok) => res.redirect(302, `${req.headers["x-forwarded-proto"] || "https"}://${host}/?iyzico=${ok ? "success" : "failed"}`);
   try {
-    const token = req.body?.token || req.query?.token;
-    if (!token) {
-      return res.status(400).send("Token bulunamadi.");
-    }
+    const token = String((req.body && req.body.token) || (req.query && req.query.token) || "");
+    if (!token) return res.status(400).send("Token bulunamadi.");
+    const path = "aykut_iyzico_orders/" + orderKey(token);
+    const order = await L.raw.get(path);
+    if (!order) return back(false);
 
-    const apiKey = process.env.IYZICO_API_KEY;
-    const secretKey = process.env.IYZICO_SECRET_KEY;
+    // Tekrar çağrılsa bile yalnızca bir kez işlenir
+    let claimed = false;
+    await L.raw.tx(path, (cur) => {
+      const o = cur === null ? order : cur;
+      if (o && o.status === "pending") { claimed = true; return { ...o, status: "processing", updatedAt: Date.now() }; }
+      return undefined;
+    });
+    if (!claimed) return back(order.status === "paid");
+
+    const apiKey = process.env.IYZICO_API_KEY, secretKey = process.env.IYZICO_SECRET_KEY;
     const baseUrl = process.env.IYZICO_BASE_URL || "https://sandbox-api.iyzipay.com";
-    const dbUrl = process.env.FIREBASE_DB_URL || "https://aykut-oto-servis-default-rtdb.firebaseio.com";
-
-    const randomKey = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-    const bodyString = JSON.stringify({
-      locale: "tr",
-      conversationId: String(token),
-      token: String(token)
+    const rnd = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const body = JSON.stringify({ locale: "tr", conversationId: String(order.orderId || token), token });
+    const r = await fetch(`${baseUrl}/payment/iyzipos/checkoutform/auth/ecom/detail`, {
+      method: "POST", body,
+      headers: { "Content-Type": "application/json", Authorization: iyziAuth(apiKey, secretKey, rnd, body), "x-iyzi-rnd": rnd },
     });
-    const authorization = generateIyzicoAuth(apiKey, secretKey, randomKey, bodyString);
+    const d = await r.json();
 
-    const detailRes = await fetch(`${baseUrl}/payment/iyzipos/checkoutform/auth/ecom/detail`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: authorization,
-        "x-iyzi-rnd": randomKey
-      },
-      body: bodyString
-    });
+    const plan = PLANS[order.planCode], cid = L.normCode(order.companyId);
+    const item = (d.itemTransactions || [])[0];
+    const ok = d.status === "success" && d.paymentStatus === "SUCCESS" && Number(d.fraudStatus) !== -1 && !!plan &&
+      Number(d.paidPrice) === Number(plan.price) &&                    // ödenen tutar paket fiyatıyla aynı olmalı
+      String(d.basketId || "") === "B_" + cid &&                        // ödeme bu işletme için yapılmış olmalı
+      (!item || !item.itemId || item.itemId === order.planCode);        // ve bu paket için
 
-    const detail = await detailRes.json();
-    const isPaid = detail.status === "success" && detail.paymentStatus === "SUCCESS";
+    if (!ok) { await L.raw.tx(path, (c) => (c ? { ...c, status: "failed", updatedAt: Date.now() } : c)); return back(false); }
 
-    const orderRes = await fetch(`${dbUrl}/aykut_iyzico_orders/${encodeURIComponent(token)}.json`);
-    const order = (await orderRes.json()) || {};
-
-    const companyId = String(req.query?.companyId || order.companyId || "").trim().toUpperCase();
-    const planCode = String(req.query?.planCode || order.planCode || "starter_monthly");
-    const days = Number(order.days) || PLAN_DAYS[planCode] || 30;
-    const now = Date.now();
-
-    await fetch(`${dbUrl}/aykut_iyzico_orders/${encodeURIComponent(token)}.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        status: isPaid ? "paid" : "failed",
-        paymentId: detail.paymentId || "",
-        updatedAt: now
-      })
-    });
-
-    if (isPaid && companyId) {
-      const companiesRes = await fetch(`${dbUrl}/aykut_cekici_companies_v1.json`);
-      const companiesRaw = (await companiesRes.json()) || {};
-      const entries = Array.isArray(companiesRaw)
-        ? companiesRaw.map((v, i) => [v?.id || String(i), v])
-        : Object.entries(companiesRaw);
-
-      for (const [key, comp] of entries) {
-        if (!comp) continue;
-        const cid = String(comp.id || key || "").trim().toUpperCase();
-        if (cid === companyId) {
-          const currentExp = Math.max(now, Number(comp.planExpiresAt) || 0);
-          const nextExp = currentExp + days * 86400000;
-          await fetch(`${dbUrl}/aykut_cekici_companies_v1/${encodeURIComponent(key)}.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              plan: planCode,
-              demoUsed: true,
-              suspended: false,
-              planActivatedAt: now,
-              planExpiresAt: nextExp,
-              paymentRequest: {
-                ...(comp.paymentRequest || {}),
-                plan: planCode,
-                status: "approved",
-                provider: "iyzico",
-                paymentId: detail.paymentId || "",
-                approvedAt: now
-              }
-            })
-          });
-          break;
-        }
-      }
+    const all = await L.io.read("companies");
+    const key = Object.keys(all).find((k) => L.normCode(all[k].id) === cid);
+    if (key) {
+      const now = Date.now();
+      await L.raw.tx(L.PATHS.companies + "/" + key, (c) => {
+        if (!c) return c;
+        const base = Math.max(now, Number(c.planExpiresAt) || 0);
+        return { ...c, plan: order.planCode, demoUsed: true, suspended: false, planActivatedAt: now,
+          planExpiresAt: base + plan.days * 86400000,
+          paymentRequest: { ...(c.paymentRequest || {}), plan: order.planCode, status: "approved", provider: "iyzico", paymentId: d.paymentId || "", approvedAt: now } };
+      });
     }
-
-    const protocol = req.headers["x-forwarded-proto"] || "https";
-    const host = req.headers.host || "aykut-oto.vercel.app";
-    return res.redirect(302, `${protocol}://${host}/?iyzico=${isPaid ? "success" : "failed"}`);
-  } catch (err) {
-    return res.status(500).send(`Odeme dogrulama hatasi: ${err.message}`);
+    await L.raw.tx(path, (c) => (c ? { ...c, status: "paid", paymentId: d.paymentId || "", updatedAt: Date.now() } : c));
+    return back(true);
+  } catch (e) {
+    return res.status(500).send("Odeme dogrulama hatasi.");
   }
-}
+};
