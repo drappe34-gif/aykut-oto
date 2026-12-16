@@ -419,6 +419,20 @@ body.portal #homeSection:not(.hidden){display:block}
 .hm-contact a,.hm-contact div{display:flex;align-items:center;gap:10px;color:#cbd5e1;font-size:13.5px;padding:8px 0;text-decoration:none}
 .hm-contact a:hover{color:var(--accent-bright)}
 .hm-foot{margin-top:30px;text-align:center;font-size:11px;color:#64748b}
+
+/* ===== RAPORLAR ===== */
+.rp-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:720px){.rp-kpis{grid-template-columns:repeat(4,1fr)}}
+.rp-kpi{padding:14px;border-radius:14px;background:#0e1623;border:1px solid rgba(148,163,184,.14)}
+.rp-kpi small{display:block;font-size:11px;font-weight:700;color:#94a3b8}
+.rp-kpi b{display:block;margin-top:4px;font-size:18px;font-weight:900;color:#fff;letter-spacing:-.02em}
+.rp-bars{display:flex;align-items:flex-end;gap:4px;height:120px;padding-top:8px}
+.rp-bars div{flex:1;min-width:6px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.rp-bars i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--accent-bright),var(--accent));min-height:2px;transition:height .5s cubic-bezier(.2,.8,.2,1)}
+.rp-bars span{font-size:9px;color:#64748b;margin-top:4px}
+.rp-row{display:grid;grid-template-columns:1.6fr .6fr 1fr;gap:8px;padding:8px 10px;font-size:12.5px;color:#cbd5e1;border-bottom:1px solid rgba(148,163,184,.1)}
+.rp-row.h{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+.rp-row.v{grid-template-columns:1.2fr .5fr .9fr .9fr .9fr}
 </style>
 </head>
 <body class="min-h-screen">
@@ -1489,6 +1503,37 @@ body.portal #homeSection:not(.hidden){display:block}
       <div class="pt-2 border-t border-slate-800">
         <h4 class="font-bold text-sm text-white mb-3">Gönderilen İşler</h4>
         <div id="adminJobs" class="space-y-2.5"></div>
+      </div>
+    </div>
+
+    <div class="app-card p-5 space-y-4" id="reportsCard">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-extrabold text-cyan-400 uppercase tracking-wider">Raporlar</span>
+          <h3 class="text-lg font-extrabold text-white mt-0.5">Kazanç ve Gider Özeti</h3>
+          <p id="rpRangeLabel" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="btn-mini" data-rp="today">Bugün</button>
+          <button type="button" class="btn-mini" data-rp="week">Bu Hafta</button>
+          <button type="button" class="btn-mini active-filter" data-rp="month">Bu Ay</button>
+          <button type="button" class="btn-mini" data-rp="30">Son 30 Gün</button>
+          <button type="button" class="btn-mini" data-rp="custom">Özel</button>
+        </div>
+      </div>
+      <div id="rpCustom" class="hidden grid grid-cols-2 gap-2">
+        <input id="rpFrom" type="date" class="app-field"><input id="rpTo" type="date" class="app-field">
+      </div>
+      <div id="rpKpi" class="rp-kpis"></div>
+      <div><div class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Gelir Dağılımı</div><div id="rpBars" class="rp-bars"></div></div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div><h4 class="font-bold text-sm text-white mb-2">Şoför Bazlı</h4><div id="rpDrivers" class="app-subcard overflow-hidden"></div></div>
+        <div><h4 class="font-bold text-sm text-white mb-2">Araç Bazlı</h4><div id="rpVehicles" class="app-subcard overflow-hidden"></div></div>
+      </div>
+      <p id="rpNote" class="text-[11px] text-slate-500"></p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="rpCsvBtn" class="btn-soft-green">Excel (CSV) İndir</button>
+        <button type="button" id="rpPrintBtn" class="btn-mini">PDF / Yazdır</button>
       </div>
     </div>
 
@@ -3289,6 +3334,109 @@ function showPortal(page){
   if(area==="contact")setTimeout(()=>$("homeContactWrap").scrollIntoView({behavior:"smooth",block:"center"}),50);
   else window.scrollTo({top:0,behavior:"smooth"});
 }
+/* ===== RAPORLAR, CSV VE MAKBUZ ===== */
+let rpMode="month";
+const rpPad=n=>String(n).padStart(2,"0");
+const rpYmd=d=>d.getFullYear()+"-"+rpPad(d.getMonth()+1)+"-"+rpPad(d.getDate());
+const rpDay=v=>String(v||"").slice(0,10);
+const tripDay=t=>rpDay(t.date)||(t.createdAt?rpYmd(new Date(t.createdAt)):"");
+function rpRange(){
+  const now=new Date(),t=rpYmd(now);
+  if(rpMode==="today")return [t,t];
+  if(rpMode==="week"){const d=new Date(now);d.setDate(d.getDate()-((d.getDay()+6)%7));return [rpYmd(d),t];}
+  if(rpMode==="month")return [rpYmd(new Date(now.getFullYear(),now.getMonth(),1)),t];
+  if(rpMode==="30"){const d=new Date(now);d.setDate(d.getDate()-29);return [rpYmd(d),t];}
+  return [$("rpFrom").value||t,$("rpTo").value||t];
+}
+function rpData(){
+  const cid=normCode(activeCompanyId),[from,to]=rpRange();
+  const inR=d=>d&&d>=from&&d<=to, mine=x=>normCode(x.companyId||"AYKUT101")===cid;
+  const trips=data.trips.filter(t=>mine(t)&&inR(tripDay(t)));
+  const ok=trips.filter(t=>t.approvalStatus!=="pending"&&t.approvalStatus!=="rejected");
+  const exps=data.entries.filter(e=>mine(e)&&e.type==="expense"&&inR(rpDay(e.date)));
+  const rev=ok.reduce((a,t)=>a+(Number(t.fee)||0),0), exp=exps.reduce((a,e)=>a+(Number(e.amount)||0),0);
+  return {from,to,ok,exps,pending:trips.length-ok.length,rev,exp};
+}
+function rpGroup(r){
+  const dr=new Map(),vh=new Map();
+  const v=k=>{if(!vh.has(k))vh.set(k,{n:0,rev:0,exp:0});return vh.get(k)};
+  r.ok.forEach(t=>{const k=t.driverName||"-";const o=dr.get(k)||{n:0,rev:0};o.n++;o.rev+=Number(t.fee)||0;dr.set(k,o);const x=v(normPlate(t.truckPlate)||"-");x.n++;x.rev+=Number(t.fee)||0;});
+  r.exps.forEach(e=>{v(normPlate(e.plate)||"-").exp+=Number(e.amount)||0;});
+  return {dr:[...dr].sort((a,b)=>b[1].rev-a[1].rev),vh:[...vh].sort((a,b)=>b[1].rev-a[1].rev)};
+}
+function renderReports(){
+  if(!$("rpKpi"))return;
+  const r=rpData(),g=rpGroup(r);
+  $("rpRangeLabel").textContent=r.from.split("-").reverse().join(".")+" – "+r.to.split("-").reverse().join(".");
+  $("rpKpi").innerHTML=[["Toplam Gelir",money(r.rev)],["Toplam Gider",money(r.exp)],["Net Kazanç",money(r.rev-r.exp)],["Tamamlanan İş",r.ok.length]]
+    .map(([a,b])=>`<div class="rp-kpi"><small>${a}</small><b>${b}</b></div>`).join("");
+  const days=Math.round((new Date(r.to)-new Date(r.from))/864e5)+1, byDay=days<=31, bk=new Map();
+  if(byDay)for(let i=0;i<days;i++){const d=new Date(r.from);d.setDate(d.getDate()+i);bk.set(rpYmd(d),0);}
+  r.ok.forEach(t=>{const d=tripDay(t),k=byDay?d:d.slice(0,7);bk.set(k,(bk.get(k)||0)+(Number(t.fee)||0));});
+  const mx=Math.max(1,...bk.values());
+  $("rpBars").innerHTML=[...bk].sort().map(([k,val])=>`<div title="${safe(k)}: ${safe(money(val))}"><i style="height:${Math.max(2,val/mx*100)}%"></i><span>${byDay?k.slice(8):k.slice(5)+"."+k.slice(2,4)}</span></div>`).join("");
+  $("rpDrivers").innerHTML='<div class="rp-row h"><span>Şoför</span><span>İş</span><span>Gelir</span></div>'+
+    (g.dr.length?g.dr.map(([n,o])=>`<div class="rp-row"><span>${safe(n)}</span><span>${o.n}</span><span>${money(o.rev)}</span></div>`).join(""):'<div class="rp-row"><span>Kayıt yok</span></div>');
+  $("rpVehicles").innerHTML='<div class="rp-row v h"><span>Araç</span><span>İş</span><span>Gelir</span><span>Gider</span><span>Net</span></div>'+
+    (g.vh.length?g.vh.map(([n,o])=>`<div class="rp-row v"><span>${safe(n)}</span><span>${o.n}</span><span>${moneyShort(o.rev)}</span><span>${moneyShort(o.exp)}</span><span>${moneyShort(o.rev-o.exp)}</span></div>`).join(""):'<div class="rp-row v"><span>Kayıt yok</span></div>');
+  $("rpNote").textContent=r.pending?`${r.pending} iş yönetici onayı beklediği için rapora dahil edilmedi.`:"Rapor onaylanmış işleri ve şoför giderlerini kapsar.";
+}
+document.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{
+  rpMode=b.dataset.rp;
+  document.querySelectorAll("[data-rp]").forEach(x=>x.classList.toggle("active-filter",x===b));
+  $("rpCustom").classList.toggle("hidden",rpMode!=="custom");
+  renderReports();
+});
+["rpFrom","rpTo"].forEach(id=>$(id).onchange=renderReports);
+
+function rpDownload(name,text,type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+$("rpCsvBtn").onclick=()=>{
+  const r=rpData();
+  const q=v=>{v=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const n=v=>String(Number(v)||0).replace(".",",");
+  const rows=[["Tür","Tarih","Şoför","Araç","İş Türü / Kategori","Cari","Alış","Varış","Tutar (TL)","Açıklama"]];
+  r.ok.forEach(t=>rows.push(["Gelir",tripDay(t),t.driverName,t.truckPlate,t.jobType,t.client,t.pickup,t.dropoff,n(t.fee),t.vehicleInfo]));
+  r.exps.forEach(e=>rows.push(["Gider",rpDay(e.date),e.driverName,e.plate,e.category,"","","",n(e.amount),e.invoiceNo||""]));
+  rpDownload(`rapor_${r.from}_${r.to}.csv`,"\ufeff"+rows.map(a=>a.map(q).join(";")).join("\r\n"),"text/csv;charset=utf-8");
+};
+function openPrint(title,body){
+  const w=window.open("","_blank");
+  if(!w)return notify("Açılır pencere engellendi. Tarayıcı adres çubuğundan izin verin.");
+  w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${safe(title)}</title><style>
+  body{font:13px/1.5 Arial,sans-serif;color:#111;margin:28px}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:22px 0 8px}
+  .m{color:#555;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:6px}th,td{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;font-size:12px}
+  th{background:#f3f4f6}.k{display:flex;gap:12px;margin:14px 0}.k div{flex:1;border:1px solid #ddd;border-radius:8px;padding:10px}.k b{display:block;font-size:16px;margin-top:3px}
+  .r{text-align:right}.box{border:1px solid #bbb;border-radius:10px;padding:18px;max-width:520px}.big{font-size:24px;font-weight:700}
+  @media print{body{margin:12mm}}</style></head><body>${body}</body></html>`);
+  w.document.close();w.focus();setTimeout(()=>w.print(),400);
+}
+$("rpPrintBtn").onclick=()=>{
+  const r=rpData(),g=rpGroup(r),c=getCompany(activeCompanyId)||{};
+  const tr=(a)=>`<tr>${a.map((x,i)=>`<td${i?' class="r"':''}>${x}</td>`).join("")}</tr>`;
+  openPrint("Rapor",`<h1>${safe(c.name||"İşletme")} – Faaliyet Raporu</h1>
+  <div class="m">${safe(r.from.split("-").reverse().join("."))} – ${safe(r.to.split("-").reverse().join("."))} • Oluşturma: ${safe(new Date().toLocaleString("tr-TR"))}</div>
+  <div class="k"><div>Toplam Gelir<b>${money(r.rev)}</b></div><div>Toplam Gider<b>${money(r.exp)}</b></div><div>Net Kazanç<b>${money(r.rev-r.exp)}</b></div><div>İş Sayısı<b>${r.ok.length}</b></div></div>
+  <h2>Şoför Bazlı</h2><table><tr><th>Şoför</th><th class="r">İş</th><th class="r">Gelir</th></tr>${g.dr.map(([n,o])=>tr([safe(n),o.n,money(o.rev)])).join("")}</table>
+  <h2>Araç Bazlı</h2><table><tr><th>Araç</th><th class="r">İş</th><th class="r">Gelir</th><th class="r">Gider</th><th class="r">Net</th></tr>${g.vh.map(([n,o])=>tr([safe(n),o.n,money(o.rev),money(o.exp),money(o.rev-o.exp)])).join("")}</table>
+  <h2>İş Listesi</h2><table><tr><th>Tarih</th><th>Şoför</th><th>Araç</th><th>Cari</th><th>Güzergah</th><th class="r">Ücret</th></tr>${r.ok.map(t=>tr([safe(tripDay(t)),safe(t.driverName),safe(t.truckPlate),safe(t.client),safe((t.pickup||"")+" → "+(t.dropoff||"")),money(t.fee)])).join("")}</table>`);
+};
+function printReceipt(id){
+  const t=data.trips.find(x=>x.id===id);if(!t)return notify("İş kaydı bulunamadı.");
+  const c=getCompany(t.companyId||activeCompanyId)||{};
+  const no=String(t.id).replace(/\D/g,"").slice(-8)||"0";
+  const row=(a,b)=>b?`<tr><td><b>${a}</b></td><td>${safe(b)}</td></tr>`:"";
+  openPrint("Makbuz "+no,`<div class="box"><h1>${safe(c.name||"İşletme")}</h1>
+  <div class="m">${safe([c.city,c.phone,c.taxNo&&c.taxNo!=="0000000000"?"V.N: "+c.taxNo:""].filter(Boolean).join(" • "))}</div>
+  <h2>HİZMET MAKBUZU</h2><div class="m">Makbuz No: ${safe(no)} • Tarih: ${safe(tripDay(t).split("-").reverse().join("."))}</div>
+  <table>${row("Müşteri / Cari",t.client)}${row("Çekilen Araç",[t.vehiclePlate,t.vehicleInfo].filter(Boolean).join(" – "))}${row("İş Türü",t.jobType)}${row("Alış Noktası",t.pickup)}${row("Varış Noktası",t.dropoff)}${row("Çekici / Şoför",[t.truckPlate,t.driverName].filter(Boolean).join(" / "))}</table>
+  <p style="margin-top:16px">Tutar: <span class="big">${money(t.fee)}</span></p>
+  <p class="m" style="margin-top:18px">Bu belge bilgi amaçlıdır; fatura veya mali belge yerine geçmez.</p></div>`);
+}
+
 function portalSync(){
   const B=document.body;
   if(B.classList.contains("admin-only")){
@@ -4146,6 +4294,7 @@ function renderAdmin(){
   applyCompanyBranding(comp);
 
   if(!adminUnlocked)return;
+  try{renderReports()}catch(e){console.warn("rapor:",e)}
   $("superAdminDashboard").classList.add("hidden");
   $("adminLoginBox").classList.add("hidden");
   $("adminDashboard").classList.remove("hidden");
@@ -4282,6 +4431,7 @@ function renderAdmin(){
       ${renderPhotos(t)}
       <div class="flex flex-wrap gap-2 pt-2">
         ${t.approvalStatus==="pending"?`<button type="button" class="btn-soft-green" onclick="approveTrip('${safe(t.id)}')">İşi Onayla</button>`:""}
+        <button type="button" class="btn-mini" onclick="printReceipt('${safe(t.id)}')">Makbuz</button>
         <button type="button" class="btn-soft-red" onclick="deleteTrip('${safe(t.id)}')">Sil</button>
       </div>
     </div>`).join(""):'<p class="text-xs text-slate-400 col-span-2">Gösterilecek iş kaydı bulunamadı.</p>';
