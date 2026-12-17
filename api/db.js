@@ -33,6 +33,27 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { ok: true, scrubbed: n });
     }
 
+    if (req.method === "POST" && req.query.action === "migrate-b") {
+      // Yalnızca genel yönetici: eski düz listeleri işletme bazlı yeni yollara kopyalar (eskiler silinmez)
+      if (role.r !== "super") return L.send(res, 403, { error: "Yetkisiz." });
+      const out = {};
+      for (const [name, [oldP, newP]] of Object.entries(L.B_NODES)) {
+        const existing = await L.raw.get(newP);
+        if (existing && !b.force) { out[name] = "atlandı (yeni yol dolu; yeniden kopyalamak için force gerekir)"; continue; }
+        const tree = {}; let n = 0;
+        for (const [k, rec] of Object.entries(L.toObj(await L.raw.get(oldP)))) {
+          if (!rec || typeof rec !== "object") continue;
+          const cid = L.normCode(rec.companyId || "AYKUT101");
+          const id = String(rec.id || k).replace(/[.$#\[\]\/]/g, "_");
+          (tree[cid] = tree[cid] || {})[id] = { ...rec, id, companyId: cid };
+          n++;
+        }
+        await L.raw.set(newP, n ? tree : null);
+        out[name] = n;
+      }
+      return L.send(res, 200, { ok: true, copied: out });
+    }
+
     if (req.method === "POST" && req.query.action === "change-password") {
       const oldP = String(b.oldPassword || ""), newP = String(b.newPassword || "");
       if (newP.length < 4) return L.send(res, 400, { error: "Şifre en az 4 karakter olmalıdır." });

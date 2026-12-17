@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
         if (k && !cur[k].adminPassHash) cur[k].adminPassHash = L.hashPw(password);
         return cur;
       });
-      return L.send(res, 200, { token: L.sign({ r: "company", c: code }), company: L.strip(comp) });
+      return L.send(res, 200, { token: L.sign({ r: "company", c: code }), fbToken: await L.fbToken({ r: "company", c: code }), company: L.strip(comp) });
     }
 
     if (b.kind === "driver") {
@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
         if (cur[d.id] && !cur[d.id].passHash) cur[d.id].passHash = L.hashPw(password);
         return cur;
       });
-      return L.send(res, 200, { token: L.sign({ r: "driver", c: code, d: d.id }), driver: L.strip(d) });
+      return L.send(res, 200, { token: L.sign({ r: "driver", c: code, d: d.id }), fbToken: await L.fbToken({ r: "driver", c: code, d: d.id }), driver: L.strip(d) });
     }
     return L.send(res, 400, { error: "Geçersiz istek." });
   } catch (e) {

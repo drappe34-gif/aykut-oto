@@ -1,0 +1,65 @@
+{
+  "rules": {
+    "aykut_cekici_companies_v1": { ".read": false, ".write": false },
+    "aykut_cekici_driver_accounts_v3": { ".read": false, ".write": false },
+    "aykut_iyzico_orders": { ".read": false, ".write": false },
+
+    "aykut_cekici_trips_v3": { ".read": true, ".write": true },
+    "aykut_cekici_staff_v3": { ".read": true, ".write": true },
+    "aykut_cekici_entries_v3": { ".read": true, ".write": true },
+    "aykut_cekici_jobs_v1": { ".read": true, ".write": true },
+    "aykut_cekici_live_locations_v1": { ".read": true, ".write": true },
+    "aykut_cekici_clients_v1": { ".read": true, ".write": true },
+    "aykut_cekici_inspections_v1": { ".read": true, ".write": true },
+
+    "aykut_cekici_trips_v4": {
+      ".read": "auth != null && auth.token.r === 'super'",
+      "$cid": {
+        ".read": "auth != null && auth.token.c === $cid",
+        "$id": { ".write": "auth != null && (auth.token.r === 'super' || auth.token.c === $cid)" }
+      }
+    },
+    "aykut_cekici_staff_v4": {
+      ".read": "auth != null && auth.token.r === 'super'",
+      "$cid": {
+        ".read": "auth != null && auth.token.c === $cid",
+        "$id": { ".write": "auth != null && (auth.token.r === 'super' || auth.token.c === $cid)" }
+      }
+    },
+    "aykut_cekici_entries_v4": {
+      ".read": "auth != null && auth.token.r === 'super'",
+      "$cid": {
+        ".read": "auth != null && auth.token.c === $cid",
+        "$id": { ".write": "auth != null && (auth.token.r === 'super' || auth.token.c === $cid)" }
+      }
+    },
+    "aykut_cekici_jobs_v4": {
+      ".read": "auth != null && auth.token.r === 'super'",
+      "$cid": {
+        ".read": "auth != null && auth.token.c === $cid",
+        "$id": { ".write": "auth != null && (auth.token.r === 'super' || auth.token.c === $cid)" }
+      }
+    },
+    "aykut_cekici_clients_v4": {
+      ".read": "auth != null && auth.token.r === 'super'",
+      "$cid": {
+        ".read": "auth != null && auth.token.c === $cid",
+        "$id": { ".write": "auth != null && (auth.token.r === 'super' || auth.token.c === $cid)" }
+      }
+    },
+    "aykut_cekici_inspections_v4": {
+      ".read": "auth != null && auth.token.r === 'super'",
+      "$cid": {
+        ".read": "auth != null && auth.token.c === $cid",
+        "$id": { ".write": "auth != null && (auth.token.r === 'super' || auth.token.c === $cid)" }
+      }
+    },
+    "aykut_cekici_live_locations_v4": {
+      ".read": "auth != null && auth.token.r === 'super'",
+      "$cid": {
+        ".read": "auth != null && auth.token.c === $cid",
+        "$did": { ".write": "auth != null && (auth.token.r === 'super' || (auth.token.c === $cid && (auth.token.r === 'company' || auth.token.d === $did)))" }
+      }
+    }
+  }
+}

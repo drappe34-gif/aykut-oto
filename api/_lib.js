@@ -2,6 +2,15 @@
 const crypto = require("crypto");
 
 const PATHS = { companies: "aykut_cekici_companies_v1", drivers: "aykut_cekici_driver_accounts_v3" };
+// Aşama B: işletme bazlı yollara taşınan düğümler [eski yol, yeni yol]
+const B_NODES = {
+  trips: ["aykut_cekici_trips_v3", "aykut_cekici_trips_v4"],
+  staff: ["aykut_cekici_staff_v3", "aykut_cekici_staff_v4"],
+  entries: ["aykut_cekici_entries_v3", "aykut_cekici_entries_v4"],
+  jobs: ["aykut_cekici_jobs_v1", "aykut_cekici_jobs_v4"],
+  clients: ["aykut_cekici_clients_v1", "aykut_cekici_clients_v4"],
+  inspections: ["aykut_cekici_inspections_v1", "aykut_cekici_inspections_v4"],
+};
 const SECRET_FIELDS = ["adminPassword", "adminPassHash", "password", "passHash"];
 const normCode = (c) => String(c || "").toUpperCase().replace(/\s+/g, "");
 const normEmail = (e) => String(e || "").trim().toLowerCase();
@@ -37,6 +46,14 @@ const io = {
     return r.committed;
   },
 };
+
+// Firebase'e doğrudan erişim için rol bilgili özel anahtar (kurallar auth.token.r / .c / .d okur)
+async function fbToken(claims) {
+  try {
+    const uid = (claims.r + ":" + (claims.d || claims.c || "super")).slice(0, 120);
+    return await adminApp().auth().createCustomToken(uid, claims);
+  } catch (e) { return null; }
+}
 
 // Herhangi bir yola doğrudan erişim (ödeme siparişleri vb.)
 const raw = {
@@ -155,4 +172,4 @@ function mergeWrite(node, role, current, list) {
 
 const send = (res, code, obj) => res.status(code).json(obj);
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
-module.exports = { PATHS, io, raw, sign, verify, roleFrom, hashPw, checkPw, strip, visible, readFilter, mergeWrite, normCode, normEmail, send, delay };
+module.exports = { PATHS, B_NODES, toObj, fbToken, io, raw, sign, verify, roleFrom, hashPw, checkPw, strip, visible, readFilter, mergeWrite, normCode, normEmail, send, delay };
