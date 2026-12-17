@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
       if (approval !== "approved") return L.send(res, 403, { error: "İşletme başvurunuz Genel Yönetici onayı bekliyor." });
       if (chk.legacy) await L.io.tx("companies", (cur) => {
         const k = Object.keys(cur).find((x) => L.normCode(cur[x].id) === code);
-        if (k && cur[k].adminPassword != null) { cur[k].adminPassHash = L.hashPw(password); delete cur[k].adminPassword; }
+        if (k && !cur[k].adminPassHash) cur[k].adminPassHash = L.hashPw(password);
         return cur;
       });
       return L.send(res, 200, { token: L.sign({ r: "company", c: code }), company: L.strip(comp) });
@@ -40,7 +40,7 @@ module.exports = async (req, res) => {
       if (d.status === "rejected") return L.send(res, 403, { error: "Şoför başvurunuz reddedilmiştir." + (d.rejectionReason ? "\nRed Sebebi: " + d.rejectionReason : "") });
       if (d.status !== "approved") return L.send(res, 403, { error: "Hesabınız henüz işletme yöneticisi tarafından onaylanmadı." });
       if (chk.legacy) await L.io.tx("drivers", (cur) => {
-        if (cur[d.id] && cur[d.id].password != null) { cur[d.id].passHash = L.hashPw(password); delete cur[d.id].password; }
+        if (cur[d.id] && !cur[d.id].passHash) cur[d.id].passHash = L.hashPw(password);
         return cur;
       });
       return L.send(res, 200, { token: L.sign({ r: "driver", c: code, d: d.id }), driver: L.strip(d) });

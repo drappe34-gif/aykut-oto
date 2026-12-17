@@ -1677,7 +1677,6 @@ const DEFAULT_COMPANIES=[{
   city:"İstanbul",
   phone:"05000000000",
   email:"aykut@gmail.com",
-  adminPassword:"3454",
   approvalStatus:"approved",
   suspended:false,
   plan:"demo",
@@ -1949,7 +1948,7 @@ function normalize(value){
 function keyFor(node){return K[node]}
 
 async function cloudGet(node){
-  const res=await fetch(await dbUrl(keyFor(node)),{cache:"no-store"});
+  const res=await dbFetch(node,{cache:"no-store"});
   if(!res.ok)throw new Error(node+" okunamadı.");
   const result=normalize(await res.json());
   data[node]=result;
@@ -1960,7 +1959,7 @@ async function cloudGet(node){
 async function cloudSave(node,list){
   const obj={};
   list.forEach((item,i)=>{obj[item.id||`${node}_${i}`]=item});
-  const res=await fetch(await dbUrl(keyFor(node)),{
+  const res=await dbFetch(node,{
     method:"PUT",
     headers:{"Content-Type":"application/json"},
     body:JSON.stringify(obj)
@@ -1972,7 +1971,50 @@ async function cloudSave(node,list){
   return true;
 }
 
+/* ===== SUNUCU OTURUMU VE KISITLI VERİ ERİŞİMİ ===== */
+const TOKEN_KEY="aykut_token";
+function setSessionToken(t){try{if(t)sessionStorage.setItem(TOKEN_KEY,t);else sessionStorage.removeItem(TOKEN_KEY);}catch(e){}}
+function getSessionToken(){
+  try{
+    const t=sessionStorage.getItem(TOKEN_KEY);if(!t)return "";
+    const pl=JSON.parse(atob(t.split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));
+    if(pl.e*1000<Date.now()){sessionStorage.removeItem(TOKEN_KEY);return "";}
+    return t;
+  }catch(e){return "";}
+}
+async function apiPost(url,body,withAuth){
+  const h={"Content-Type":"application/json"};const t=withAuth?getSessionToken():"";
+  if(t)h.Authorization="Bearer "+t;
+  const r=await fetch(url,{method:"POST",headers:h,body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.error||"İşlem başarısız."),{status:r.status});
+  return j;
+}
+async function dbFetch(node,opts){
+  if(node==="companies"||node==="drivers"){
+    const o={...(opts||{}),headers:{...((opts&&opts.headers)||{})}};
+    const t=getSessionToken();if(t)o.headers.Authorization="Bearer "+t;
+    if(o.method==="PUT")o.body=JSON.stringify({list:Object.values(JSON.parse(o.body))});
+    const res=await fetch("/api/db?node="+node,o);
+    if(res.status===401&&t){setSessionToken("");notify("Oturum süreniz doldu, lütfen yeniden giriş yapın.");}
+    return res;
+  }
+  return fetch(await dbUrl(keyFor(node)),opts);
+}
+async function lookupStatusCard(type,cid,email){
+  const j=await apiPost("/api/public",{action:"check-status",type,companyId:cid,email});
+  const src=!j.found?{companies:[],drivers:[]}:type==="company"?{companies:[j.company],drivers:[]}:{companies:[{id:cid,name:j.companyName}],drivers:[j.driver]};
+  return buildStatusLookupCard(type,cid,email,src);
+}
+
 function initLocal(){
+  try{
+    if(!localStorage.getItem("aykut_sec_v2")){
+      Object.keys(localStorage).forEach(k=>{if(k.includes("aykut_cekici_companies_v1")||k.includes("aykut_cekici_driver_accounts_v3"))localStorage.removeItem(k);});
+      sessionStorage.removeItem("aykut_active_driver");setSessionToken("");
+      localStorage.setItem("aykut_sec_v2","1");
+    }
+  }catch(e){}
   for(const node of ALL_NODES){
     data[node]=localRead(keyFor(node),node==="companies"?DEFAULT_COMPANIES:[]);
     lastSignatures[node]=JSON.stringify(data[node]);
@@ -2166,24 +2208,6 @@ async function checkIyzicoPaymentStatus(orderId="", companyId=""){
 
     if(statusText==="paid" || statusText==="success" || statusText==="approved" || st.activated===true){
       await cloudGet("companies");
-      if(st.planCode){
-        const pKey=normalizePlanKey(st.planCode);
-        const days=pKey.endsWith("_yearly")?365:30;
-        const now=Date.now();
-        data.companies=data.companies.map(c=>{
-          if(normCode(c.id)!==cid)return c;
-          const baseTime=Math.max(now, Number(c.planExpiresAt)||0);
-          return {
-            ...c,
-            plan:pKey,
-            demoUsed:true,
-            planActivatedAt:now,
-            planExpiresAt:st.expiresAt ? Number(st.expiresAt) : (baseTime+days*86400000),
-            paymentRequest:{...(c.paymentRequest||{}),status:"approved",provider:"iyzico",approvedAt:now}
-          };
-        });
-        await cloudSave("companies",data.companies);
-      }
       localStorage.removeItem("aykut_iyzico_last_order");
       if(!$("adminSection").classList.contains("hidden") && adminUnlocked)renderAdmin();
       notify("iyzico ödemeniz onaylandı ve aboneliğiniz aktif edildi!");
@@ -2250,13 +2274,17 @@ function playAlertTone(){
   }catch(e){}
 }
 
+let proxyPollAt=0;
 async function syncLiveChanges(showToast=false){
   if(syncInProgress)return false;
   syncInProgress=true;
   try{
+    const pollProxy=showToast||Date.now()-proxyPollAt>=30000;
+    if(pollProxy)proxyPollAt=Date.now();
     const responses=await Promise.all(
       ALL_NODES.map(async node=>{
-        const res=await fetch(await dbUrl(keyFor(node)),{cache:"no-store"});
+        if((node==="companies"||node==="drivers")&&!pollProxy)return {node,list:data[node]||[]};
+        const res=await dbFetch(node,{cache:"no-store"});
         if(!res.ok)throw new Error(node);
         return {node,list:normalize(await res.json())};
       })
@@ -2427,11 +2455,12 @@ window.handleBottomNav=handleBottomNav;
 window.openNewJobForm=openNewJobForm;
 window.openNewExpenseForm=openNewExpenseForm;
 
-function buildStatusLookupCard(type, companyId, email){
+function buildStatusLookupCard(type, companyId, email, src){
+  const S=src||data;
   const cid=normCode(companyId);
   const mail=normalizeEmail(email);
   if(type==="company"){
-    const comp=(data.companies||[]).find(c=>normCode(c.id)===cid && (!mail || normalizeEmail(c.email)===mail));
+    const comp=(S.companies||[]).find(c=>normCode(c.id)===cid && (!mail || normalizeEmail(c.email)===mail));
     if(!comp){
       return `<div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-slate-300">Girilen işletme kodu ve Gmail ile eşleşen bir işletme başvurusu bulunamadı.</div>`;
     }
@@ -2463,11 +2492,11 @@ function buildStatusLookupCard(type, companyId, email){
     </div>`;
   }
 
-  const drv=(data.drivers||[]).find(d=>normCode(d.companyId||"AYKUT101")===cid && normalizeEmail(d.gmail)===mail);
+  const drv=(S.drivers||[]).find(d=>normCode(d.companyId||"AYKUT101")===cid && normalizeEmail(d.gmail)===mail);
   if(!drv){
     return `<div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-slate-300">Bu işletme kodu ve Gmail ile eşleşen şoför başvurusu bulunamadı.</div>`;
   }
-  const comp=(data.companies||[]).find(c=>normCode(c.id)===cid);
+  const comp=(S.companies||[]).find(c=>normCode(c.id)===cid);
   const compName=comp?comp.name:cid;
   if(drv.status==="suspended"){
     return `<div class="p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/35 text-xs text-rose-200 space-y-1">
@@ -2514,9 +2543,8 @@ $("driverStatusCheckForm").onsubmit=async e=>{
   const qCode=normCode($("driverQueryCode").value);
   const qEmail=normalizeEmail($("driverQueryEmail").value);
   try{
-    await Promise.all([cloudGet("companies"), cloudGet("drivers")]);
     const box=$("driverStatusResult");
-    box.innerHTML=buildStatusLookupCard(qType, qCode, qEmail);
+    box.innerHTML=await lookupStatusCard(qType, qCode, qEmail);
     box.classList.remove("hidden");
   }catch(err){notify("Sorgulama yapılamadı: "+err.message)}
 };
@@ -2537,34 +2565,7 @@ $("driverRegisterForm").onsubmit=async e=>{
   if(password.length<4)return notify("Şifre en az 4 karakter olmalıdır.");
 
   try{
-    await cloudGet("companies");
-    const targetComp=data.companies.find(c=>normCode(c.id)===companyId);
-    if(!targetComp)return notify("Geçersiz işletme kodu. Dükkan sahibinden doğru kodu alın.");
-    if(!isCompanyApproved(targetComp) || !isCompanyActiveNow(targetComp)){
-      return notify("Bu işletme henüz aktif onaylı değil. İşletme Genel Yönetici onayını tamamladıktan sonra şoför başvurusu yapılabilir.");
-    }
-
-    await cloudGet("drivers");
-    if(data.drivers.some(x=>normCode(x.companyId||"AYKUT101")===companyId && normalizeEmail(x.gmail)===gmail)){
-      return notify("Bu işletmede bu Gmail zaten kayıtlı.");
-    }
-
-    const canAdd=checkCanWrite(companyId,"driver");
-    if(!canAdd.ok)return notify(canAdd.msg);
-
-    const driver={
-      id:"drv_"+Date.now(),
-      companyId,
-      name,
-      phone,
-      plate,
-      licenseInfo,
-      gmail,
-      password,
-      status:"pending",
-      createdAt:Date.now()
-    };
-    await cloudSave("drivers",[driver,...data.drivers]);
+    await apiPost("/api/public",{action:"register-driver",companyId,name,phone,plate,licenseInfo,gmail,password});
 
     e.target.reset();
     $("loginCompanyCode").value=companyId;
@@ -2581,24 +2582,11 @@ $("driverLoginForm").onsubmit=async e=>{
   const password=$("loginPassword").value;
 
   try{
+    const lj=await apiPost("/api/login",{kind:"driver",companyId,email:gmail,password});
+    const found=lj.driver;
+    setSessionToken(lj.token);
     await cloudGet("companies");
     await cloudGet("drivers");
-    const comp=data.companies.find(c=>normCode(c.id)===companyId);
-    if(!comp)return notify("İşletme kodu bulunamadı.");
-    if(comp.suspended===true)return notify("Bağlı olduğunuz işletme hesabı askıya alınmıştır.");
-    if(getCompanyApprovalStatus(comp)!=="approved")return notify("Bağlı olduğunuz işletme henüz Genel Yönetici tarafından onaylanmadı.");
-
-    const found=data.drivers.find(x=>normCode(x.companyId||"AYKUT101")===companyId && normalizeEmail(x.gmail)===gmail);
-    if(!found)return notify("Bu işletme kodunda şoför hesabı bulunamadı.");
-    if(found.password!==password)return notify("Şifre hatalı.");
-    if(found.status==="suspended"){
-      return notify("Şoför hesabınız işletme yöneticisi tarafından askıya alınmıştır."+(found.suspendReason?`\nSebep: ${found.suspendReason}`:""));
-    }
-    if(found.status==="rejected"){
-      return notify("Şoför başvurunuz reddedilmiştir."+(found.rejectionReason?`\nRed Sebebi: ${found.rejectionReason}`:""));
-    }
-    if(found.status!=="approved")return notify("Hesabınız henüz işletme yöneticisi tarafından onaylanmadı.");
-
     activeCompanyId=companyId;
     activeDriver={id:found.id,companyId,name:found.name,gmail:found.gmail,plate:found.plate};
     sessionStorage.setItem("aykut_active_driver",JSON.stringify(activeDriver));
@@ -2616,7 +2604,7 @@ $("driverLoginForm").onsubmit=async e=>{
 $("driverLogout").onclick=async()=>{
   await stopDriverTracking();
   activeDriver=null;
-  sessionStorage.removeItem("aykut_active_driver");
+  sessionStorage.removeItem("aykut_active_driver");setSessionToken("");
   $("driverWorkspace").classList.add("hidden");
   $("driverAuth").classList.remove("hidden");
   updateBottomNavHighlight("tabHome");
@@ -2647,10 +2635,7 @@ $("driverPassUpdateForm").onsubmit=async e=>{
   const oldP=$("profOldPass").value;
   const newP=$("profNewPass").value;
   try{
-    await cloudGet("drivers");
-    const me=data.drivers.find(d=>d.id===activeDriver.id);
-    if(!me || me.password!==oldP)return notify("Mevcut şifreniz hatalı.");
-    await cloudSave("drivers",data.drivers.map(d=>d.id===activeDriver.id?{...d,password:newP}:d));
+    await apiPost("/api/db?node=drivers&action=change-password",{oldPassword:oldP,newPassword:newP},true);
     e.target.reset();
     notify("Şifreniz güncellendi.");
   }catch(err){notify("Şifre güncellenemedi: "+err.message)}
@@ -3460,9 +3445,8 @@ $("adminStatusCheckForm").onsubmit=async e=>{
   const qCode=normCode($("adminQueryCode").value);
   const qEmail=normalizeEmail($("adminQueryEmail").value);
   try{
-    await Promise.all([cloudGet("companies"), cloudGet("drivers")]);
     const box=$("adminStatusResult");
-    box.innerHTML=buildStatusLookupCard(qType, qCode, qEmail);
+    box.innerHTML=await lookupStatusCard(qType, qCode, qEmail);
     box.classList.remove("hidden");
   }catch(err){notify("Sorgulama yapılamadı: "+err.message)}
 };
@@ -3487,40 +3471,13 @@ $("createCompanyDemoForm").onsubmit=async e=>{
   if(adminPassword.length<4)return notify("Yönetici şifresi en az 4 karakter olmalı.");
 
   try{
-    await cloudGet("companies");
-    if(data.companies.some(c=>normCode(c.id)===code))return notify("Bu işletme kodu zaten kullanılıyor.");
-
-    const dupContact=findDuplicateCompanyContact(phone, email);
-    if(dupContact){
-      return notify("Bu telefon numarası veya Gmail adresi ile zaten bir işletme kaydı bulunuyor.\nAynı kişi veya iletişim bilgisiyle 2. kayıt açılamaz.");
-    }
-
-    if(hasUsedDemoBefore(code, name, phone, email)){
-      return notify("Bu işletme, telefon veya Gmail için ücretsiz demo hakkı daha önce kullanılmış.\n2. ücretsiz kullanım açılamaz.");
-    }
-
-    const newComp={
-      id:code,
-      name,
-      taxNo,
-      city,
-      phone,
-      email,
-      adminPassword,
-      approvalStatus:"pending",
-      suspended:false,
-      plan:"demo",
-      demoUsed:false,
-      trialEndsAt:0,
-      createdAt:Date.now()
-    };
-    await cloudSave("companies",[newComp,...data.companies]);
+    await apiPost("/api/public",{action:"register-company",name,taxNo,city,phone:rawPhone,email,code,adminPassword});
     e.target.reset();
     $("adminQueryType").value="company";
     $("adminQueryCode").value=code;
     $("adminQueryEmail").value=email;
     setAdminAuthTab("status");
-    $("adminStatusResult").innerHTML=buildStatusLookupCard("company", code, email);
+    $("adminStatusResult").innerHTML=await lookupStatusCard("company", code, email);
     $("adminStatusResult").classList.remove("hidden");
     notify(`İşletme başvurunuz alındı (${code})!\nGenel Yönetici onayladığı anda 7 günlük ücretsiz demo süreniz başlayacaktır.`);
   }catch(err){notify("İşletme başvurusu oluşturulamadı: "+err.message)}
@@ -3531,22 +3488,11 @@ $("adminLoginForm").onsubmit=async e=>{
   const code=normCode($("adminCompanyCodeInput").value);
   const password=$("adminLoginPassword").value;
   try{
+    const lj=await apiPost("/api/login",{kind:"company",companyId:code,password});
+    setSessionToken(lj.token);
     await cloudGet("companies");
-    const comp=data.companies.find(c=>normCode(c.id)===code);
-    if(!comp)return notify("İşletme kodu bulunamadı.");
-    if(comp.adminPassword!==password)return notify("Yönetici şifresi hatalı.");
-
-    if(comp.suspended===true){
-      return notify("İşletme hesabınız askıya alınmıştır."+(comp.suspendReason?`\nSebep: ${comp.suspendReason}`:""));
-    }
-    const apStatus=getCompanyApprovalStatus(comp);
-    if(apStatus==="rejected"){
-      return notify("İşletme başvurunuz Genel Yönetici tarafından reddedilmiştir."+(comp.rejectionReason?`\nRed Sebebi: ${comp.rejectionReason}`:""));
-    }
-    if(apStatus!=="approved"){
-      return notify("İşletme başvurunuz Genel Yönetici onayı bekliyor. Onay verildikten sonra paneliniz açılacaktır.");
-    }
-
+    await cloudGet("drivers");
+    const comp=data.companies.find(c=>normCode(c.id)===code)||lj.company;
     activeCompanyId=comp.id;
     adminUnlocked=true;
     superAdminUnlocked=false;
@@ -3569,6 +3515,7 @@ $("superAdminLoginForm").onsubmit=async e=>{
     const r=await fetch("/api/super-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pass})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok){ if(btn)btn.disabled=false; return notify(r.status===401?"Genel yönetici şifresi hatalı.":"Giriş yapılamadı, daha sonra tekrar deneyin."); }
+    setSessionToken(j.session||"");
     try{ await startSuperSession(j.token); }catch(err){ console.warn("Firebase oturumu açılamadı:",err.message); }
   }catch(err){ if(btn)btn.disabled=false; return notify("Sunucuya ulaşılamadı."); }
   if(btn)btn.disabled=false;
@@ -3590,6 +3537,7 @@ $("superAdminLoginForm").onsubmit=async e=>{
 $("superLogoutBtn").onclick=()=>{
   superAdminUnlocked=false;
   superAuth=null;
+  setSessionToken("");
   $("superAdminDashboard").classList.add("hidden");
   $("adminLoginBox").classList.remove("hidden");
   applyCompanyBranding(getCompany(activeCompanyId));
@@ -3599,6 +3547,7 @@ $("superRefreshBtn").onclick=()=>syncLiveChanges(true);
 
 $("adminLogout").onclick=()=>{
   adminUnlocked=false;
+  setSessionToken("");
   draftTransferPlan=null;
   $("bankTransferBox").classList.add("hidden");
   injectIyzicoCheckoutHtml("");
@@ -4686,7 +4635,7 @@ $("jobDate").value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toI
 initLocal();
 try{
   const saved=JSON.parse(sessionStorage.getItem("aykut_active_driver")||"null");
-  if(saved){
+  if(saved&&getSessionToken()){
     activeDriver=saved;
     activeCompanyId=normCode(saved.companyId || "AYKUT101");
   }

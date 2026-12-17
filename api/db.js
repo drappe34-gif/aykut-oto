@@ -20,6 +20,19 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { ok: true });
     }
 
+    if (req.method === "POST" && req.query.action === "scrub-passwords") {
+      // Yalnızca genel yönetici: tüm düz metin şifreleri hash'e çevirip siler (son geçiş adımı)
+      if (role.r !== "super") return L.send(res, 403, { error: "Yetkisiz." });
+      let n = 0;
+      for (const [node, pf, hf] of [["companies", "adminPassword", "adminPassHash"], ["drivers", "password", "passHash"]]) {
+        await L.io.tx(node, (cur) => {
+          for (const r of Object.values(cur)) if (r[pf] != null) { if (!r[hf]) r[hf] = L.hashPw(r[pf]); delete r[pf]; n++; }
+          return cur;
+        });
+      }
+      return L.send(res, 200, { ok: true, scrubbed: n });
+    }
+
     if (req.method === "POST" && req.query.action === "change-password") {
       const oldP = String(b.oldPassword || ""), newP = String(b.newPassword || "");
       if (newP.length < 4) return L.send(res, 400, { error: "Şifre en az 4 karakter olmalıdır." });
