@@ -11,6 +11,7 @@
 <script>(function(){var m=new URLSearchParams(location.search).get("panel")||location.hash.replace("#","");var l=document.getElementById("appManifest");if(m==="genel")l.href="genel-manifest.json";else if(m==="yonetim")l.href="yonetim-manifest.json";})();</script>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="firebase-config.js"></script>
 <title id="pageTitle">Aykut Oto Çekici | Sürücü & Yönetici Paneli</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -1627,7 +1628,7 @@ if("serviceWorker" in navigator){
 const DB="https://aykut-oto-servis-default-rtdb.firebaseio.com";
 
 /* GENEL YÖNETİCİ OTURUMU: şifre sunucuda (/api/super-login) doğrulanır */
-const FIREBASE_API_KEY="BURAYA_WEB_API_KEY";
+const FIREBASE_API_KEY=window.FIREBASE_API_KEY||"";
 let superAuth=null;
 async function startSuperSession(customToken){
   const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${FIREBASE_API_KEY}`,{
@@ -1637,9 +1638,14 @@ async function startSuperSession(customToken){
   const j=await r.json();
   if(!r.ok)throw new Error("Firebase oturumu açılamadı");
   superAuth={idToken:j.idToken,refreshToken:j.refreshToken,exp:Date.now()+(Number(j.expiresIn)-120)*1000};
+  try{sessionStorage.setItem("aykut_fb",superAuth.refreshToken);}catch(e){}
 }
 async function getDbAuth(){
-  if(!superAuth)return "";
+  if(!superAuth){
+    let rt="";try{rt=sessionStorage.getItem("aykut_fb")||"";}catch(e){}
+    if(!rt)return "";
+    superAuth={idToken:"",refreshToken:rt,exp:0};
+  }
   if(Date.now()>superAuth.exp){
     try{
       const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FIREBASE_API_KEY}`,{
@@ -1649,9 +1655,13 @@ async function getDbAuth(){
       const j=await r.json();
       if(!r.ok)throw new Error("refresh");
       superAuth={idToken:j.id_token,refreshToken:j.refresh_token,exp:Date.now()+(Number(j.expires_in)-120)*1000};
-    }catch(e){superAuth=null;return "";}
+      try{sessionStorage.setItem("aykut_fb",superAuth.refreshToken);}catch(e){}
+    }catch(e){superAuth=null;try{sessionStorage.removeItem("aykut_fb");}catch(e2){}return "";}
   }
   return superAuth.idToken;
+}
+function fbClaims(){
+  try{const t=superAuth&&superAuth.idToken;if(!t)return {};return JSON.parse(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));}catch(e){return {};}
 }
 async function dbUrl(path){
   const t=await getDbAuth();
@@ -1660,13 +1670,13 @@ async function dbUrl(path){
 const K={
   companies:"aykut_cekici_companies_v1",
   drivers:"aykut_cekici_driver_accounts_v3",
-  trips:"aykut_cekici_trips_v3",
-  staff:"aykut_cekici_staff_v3",
-  entries:"aykut_cekici_entries_v3",
-  jobs:"aykut_cekici_jobs_v1",
-  locations:"aykut_cekici_live_locations_v1",
-  clients:"aykut_cekici_clients_v1",
-  inspections:"aykut_cekici_inspections_v1"
+  trips:"aykut_cekici_trips_v4",
+  staff:"aykut_cekici_staff_v4",
+  entries:"aykut_cekici_entries_v4",
+  jobs:"aykut_cekici_jobs_v4",
+  locations:"aykut_cekici_live_locations_v4",
+  clients:"aykut_cekici_clients_v4",
+  inspections:"aykut_cekici_inspections_v4"
 };
 
 const ALL_NODES=["companies","drivers","trips","staff","entries","jobs","clients","inspections"];
@@ -1947,16 +1957,60 @@ function normalize(value){
 }
 function keyFor(node){return K[node]}
 
-async function cloudGet(node){
-  const res=await dbFetch(node,{cache:"no-store"});
+const B_SET=["trips","staff","entries","jobs","clients","inspections"];
+const isB=n=>B_SET.includes(n);
+async function readNode(node){
+  if(!isB(node)){
+    const res=await dbFetch(node,{cache:"no-store"});
+    if(!res.ok)throw new Error(node+" okunamadı.");
+    return normalize(await res.json());
+  }
+  const tok=await getDbAuth();
+  if(!tok){
+    if(activeDriver||adminUnlocked||superAdminUnlocked)throw new Error("Veri oturumu açılamadı. Lütfen yeniden giriş yapın.");
+    return [];
+  }
+  const cl=fbClaims(),sup=cl.r==="super";
+  const url=`${DB}/${keyFor(node)}${sup?"":"/"+encodeURIComponent(cl.c||"")}.json?auth=${encodeURIComponent(tok)}`;
+  const res=await fetch(url,{cache:"no-store"});
   if(!res.ok)throw new Error(node+" okunamadı.");
-  const result=normalize(await res.json());
+  const j=await res.json();
+  return sup?Object.values(j||{}).flatMap(g=>Object.values(g||{})):normalize(j);
+}
+async function saveB(node,list){
+  const tok=await getDbAuth();
+  if(!tok)throw new Error("Veri oturumu açılamadı. Lütfen yeniden giriş yapın.");
+  const fb=normCode(fbClaims().c||activeCompanyId||"AYKUT101");
+  const prev=new Map((data[node]||[]).map(x=>[x.id,x]));
+  const groups={},key=id=>String(id).replace(/[.$#\[\]\/]/g,"_");
+  const put=(cid,id,v)=>{(groups[cid]=groups[cid]||{})[key(id)]=v;};
+  list.forEach((x,i)=>{
+    const id=x.id||`${node}_${i}`,old=prev.get(id);prev.delete(id);
+    if(old&&JSON.stringify(old)===JSON.stringify(x))return;
+    const cid=normCode(x.companyId||(old&&old.companyId)||fb);
+    put(cid,id,{...x,id,companyId:x.companyId||cid});
+  });
+  prev.forEach((old,id)=>put(normCode(old.companyId||fb),id,null));
+  for(const [cid,patch] of Object.entries(groups)){
+    const res=await fetch(`${DB}/${keyFor(node)}/${encodeURIComponent(cid)}.json?auth=${encodeURIComponent(tok)}`,{
+      method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)
+    });
+    if(!res.ok)throw new Error(node+" kaydedilemedi.");
+  }
+  data[node]=list;
+  localWrite(keyFor(node),list);
+  lastSignatures[node]=JSON.stringify(list);
+  return true;
+}
+async function cloudGet(node){
+  const result=await readNode(node);
   data[node]=result;
   localWrite(keyFor(node),result);
   lastSignatures[node]=JSON.stringify(result);
   return result;
 }
 async function cloudSave(node,list){
+  if(isB(node))return saveB(node,list);
   const obj={};
   list.forEach((item,i)=>{obj[item.id||`${node}_${i}`]=item});
   const res=await dbFetch(node,{
@@ -1973,7 +2027,7 @@ async function cloudSave(node,list){
 
 /* ===== SUNUCU OTURUMU VE KISITLI VERİ ERİŞİMİ ===== */
 const TOKEN_KEY="aykut_token";
-function setSessionToken(t){try{if(t)sessionStorage.setItem(TOKEN_KEY,t);else sessionStorage.removeItem(TOKEN_KEY);}catch(e){}}
+function setSessionToken(t){try{if(t)sessionStorage.setItem(TOKEN_KEY,t);else{sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem("aykut_fb");superAuth=null;}}catch(e){}}
 function getSessionToken(){
   try{
     const t=sessionStorage.getItem(TOKEN_KEY);if(!t)return "";
@@ -2013,6 +2067,12 @@ function initLocal(){
       Object.keys(localStorage).forEach(k=>{if(k.includes("aykut_cekici_companies_v1")||k.includes("aykut_cekici_driver_accounts_v3"))localStorage.removeItem(k);});
       sessionStorage.removeItem("aykut_active_driver");setSessionToken("");
       localStorage.setItem("aykut_sec_v2","1");
+    }
+    if(!localStorage.getItem("aykut_sec_v3")){
+      ["_trips_v3","_staff_v3","_entries_v3","_jobs_v1","_clients_v1","_inspections_v1","_live_locations_v1"].forEach(t=>{
+        Object.keys(localStorage).forEach(k=>{if(k.includes("aykut_cekici")&&k.endsWith(t))localStorage.removeItem(k);});
+      });
+      localStorage.setItem("aykut_sec_v3","1");
     }
   }catch(e){}
   for(const node of ALL_NODES){
@@ -2284,9 +2344,7 @@ async function syncLiveChanges(showToast=false){
     const responses=await Promise.all(
       ALL_NODES.map(async node=>{
         if((node==="companies"||node==="drivers")&&!pollProxy)return {node,list:data[node]||[]};
-        const res=await dbFetch(node,{cache:"no-store"});
-        if(!res.ok)throw new Error(node);
-        return {node,list:normalize(await res.json())};
+        return {node,list:await readNode(node)};
       })
     );
 
@@ -2585,6 +2643,7 @@ $("driverLoginForm").onsubmit=async e=>{
     const lj=await apiPost("/api/login",{kind:"driver",companyId,email:gmail,password});
     const found=lj.driver;
     setSessionToken(lj.token);
+    if(lj.fbToken){try{await startSuperSession(lj.fbToken);}catch(e){console.warn("Firebase oturumu:",e.message);}}
     await cloudGet("companies");
     await cloudGet("drivers");
     activeCompanyId=companyId;
@@ -3130,7 +3189,7 @@ async function saveDriverLocation(position){
     speed:coords.speed,heading:coords.heading,updatedAt:now,online:true
   };
   try{
-    const response=await fetch(await dbUrl(`${LOCATION_NODE}/${encodeURIComponent(activeDriver.id)}`),{
+    const response=await fetch(await dbUrl(`${LOCATION_NODE}/${encodeURIComponent(normCode(cid))}/${encodeURIComponent(activeDriver.id)}`),{
       method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(location)
     });
     if(!response.ok)throw new Error("HTTP "+response.status);
@@ -3157,7 +3216,7 @@ async function stopDriverTracking(){
   }
   if(!activeDriver)return;
   try{
-    await fetch(await dbUrl(`${LOCATION_NODE}/${encodeURIComponent(activeDriver.id)}`),{
+    await fetch(await dbUrl(`${LOCATION_NODE}/${encodeURIComponent(normCode(activeDriver.companyId))}/${encodeURIComponent(activeDriver.id)}`),{
       method:"PATCH",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({online:false,stoppedAt:Date.now(),updatedAt:Date.now()})
     });
@@ -3176,7 +3235,7 @@ function initVehicleMap(){
 async function refreshVehicleLocations(){
   if(!adminUnlocked)return;
   try{
-    const response=await fetch(await dbUrl(LOCATION_NODE),{cache:"no-store"});
+    const response=await fetch(await dbUrl(`${LOCATION_NODE}/${encodeURIComponent(normCode(activeCompanyId))}`),{cache:"no-store"});
     if(!response.ok)return;
     const raw=await response.json();
     const cid=normCode(activeCompanyId);
@@ -3490,6 +3549,7 @@ $("adminLoginForm").onsubmit=async e=>{
   try{
     const lj=await apiPost("/api/login",{kind:"company",companyId:code,password});
     setSessionToken(lj.token);
+    if(lj.fbToken){try{await startSuperSession(lj.fbToken);}catch(e){console.warn("Firebase oturumu:",e.message);}}
     await cloudGet("companies");
     await cloudGet("drivers");
     const comp=data.companies.find(c=>normCode(c.id)===code)||lj.company;
