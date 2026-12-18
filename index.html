@@ -434,6 +434,16 @@ body.portal #homeSection:not(.hidden){display:block}
 .rp-row{display:grid;grid-template-columns:1.6fr .6fr 1fr;gap:8px;padding:8px 10px;font-size:12.5px;color:#cbd5e1;border-bottom:1px solid rgba(148,163,184,.1)}
 .rp-row.h{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
 .rp-row.v{grid-template-columns:1.2fr .5fr .9fr .9fr .9fr}
+
+/* ===== ÖDEME ŞEKLİ ===== */
+.pay-opt{padding:11px;border-radius:12px;font-size:13px;font-weight:800;color:#94a3b8;background:#0e1623;border:1px solid rgba(148,163,184,.2);transition:all .2s}
+.pay-opt.active{color:#04131a;background:linear-gradient(135deg,var(--accent-bright),var(--accent));border-color:transparent}
+.pay-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid}
+.pay-ok{color:#6ee7b7;background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.35)}
+.pay-due{color:#fcd34d;background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.35)}
+.pay-na{color:#94a3b8;background:rgba(148,163,184,.1);border-color:rgba(148,163,184,.25)}
+.pay-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,12,.72)}
+.pay-modal>div{width:100%;max-width:420px;background:#0b111a;border:1px solid rgba(148,163,184,.2);border-radius:18px;padding:20px}
 </style>
 </head>
 <body class="min-h-screen">
@@ -868,6 +878,26 @@ body.portal #homeSection:not(.hidden){display:block}
           <div>
             <label class="app-label">Alınan Ücret (₺) <span class="text-rose-400">*</span></label>
             <input id="tripFee" class="app-field" type="number" min="0" step="0.01" required placeholder="0,00">
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 space-y-3">
+          <p class="text-xs font-extrabold text-cyan-400 uppercase tracking-wider">Ödeme Şekli</p>
+          <div id="tripPayChoice" class="grid grid-cols-2 gap-2">
+            <button type="button" data-pay="cash" class="pay-opt active">Nakit (Şahıs)</button>
+            <button type="button" data-pay="insurance" class="pay-opt">Sigorta</button>
+          </div>
+          <div id="tripInsuranceBox" class="hidden space-y-3">
+            <div>
+              <label class="app-label">Sigorta Şirketi <span class="text-rose-400">*</span></label>
+              <input id="tripInsurer" class="app-field" list="insurerList" placeholder="Örn: Anadolu Sigorta">
+              <datalist id="insurerList"><option value="Anadolu Sigorta"><option value="Allianz"><option value="AXA"><option value="Mapfre"><option value="HDI"><option value="Sompo"><option value="Türkiye Sigorta"><option value="Ak Sigorta"><option value="Quick Sigorta"><option value="Neova"></datalist>
+            </div>
+            <div>
+              <label class="app-label">Hasar / Dosya No</label>
+              <input id="tripClaimNo" class="app-field" placeholder="Opsiyonel">
+            </div>
+            <p class="text-[11px] text-slate-400">Sigorta işlerinde ücret şirketten tahsil edilir. Tahsilat durumunu yönetici takip eder.</p>
           </div>
         </div>
 
@@ -1550,6 +1580,14 @@ body.portal #homeSection:not(.hidden){display:block}
         </div>
       </div>
       <input id="tripSearchInput" class="app-field" placeholder="Plaka, şoför, cari veya güzergah ara...">
+      <select id="tripPayFilter" class="app-field">
+        <option value="">Tüm ödeme şekilleri</option>
+        <option value="cash">Nakit (Şahıs)</option>
+        <option value="insurance">Sigorta (tümü)</option>
+        <option value="ins_unpaid">Sigorta – Alınmadı</option>
+        <option value="ins_paid">Sigorta – Alındı</option>
+        <option value="none">Ödeme şekli belirtilmemiş</option>
+      </select>
       <div id="adminTrips" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
     </div>
 
@@ -2816,6 +2854,8 @@ $("tripForm").onsubmit=async e=>{
     const unit=$("tripUnit").value;
     const driverNote=$("tripDriverNote").value.trim();
     const needsAdminApproval = !finalClient;
+    const isIns=tripPayMode==="insurance";
+    if(isIns&&!$("tripInsurer").value.trim())return notify("Lütfen sigorta şirketini girin.");
 
     const trip={
       id:"trip_"+Date.now(),
@@ -2827,6 +2867,11 @@ $("tripForm").onsubmit=async e=>{
       jobType,
       client:finalClient || "Yönetici Onayında",
       approvalStatus: needsAdminApproval ? "pending" : "approved",
+      payType:isIns?"insurance":"cash",
+      payStatus:isIns?"unpaid":"paid",
+      paidAt:isIns?null:Date.now(),
+      insurer:isIns?$("tripInsurer").value.trim():"",
+      claimNo:isIns?$("tripClaimNo").value.trim():"",
       unit,
       brand:$("tripBrand").value,
       model:$("tripModel").value,
@@ -3404,8 +3449,11 @@ function rpData(){
   const trips=data.trips.filter(t=>mine(t)&&inR(tripDay(t)));
   const ok=trips.filter(t=>t.approvalStatus!=="pending"&&t.approvalStatus!=="rejected");
   const exps=data.entries.filter(e=>mine(e)&&e.type==="expense"&&inR(rpDay(e.date)));
-  const rev=ok.reduce((a,t)=>a+(Number(t.fee)||0),0), exp=exps.reduce((a,e)=>a+(Number(e.amount)||0),0);
-  return {from,to,ok,exps,pending:trips.length-ok.length,rev,exp};
+  const sum=a=>a.reduce((x,t)=>x+(Number(t.fee)||0),0);
+  const rev=sum(ok), exp=exps.reduce((a,e)=>a+(Number(e.amount)||0),0);
+  const ins=ok.filter(t=>t.payType==="insurance");
+  return {from,to,ok,exps,pending:trips.length-ok.length,rev,exp,
+    cashSum:sum(ok.filter(t=>t.payType!=="insurance")),insPaid:sum(ins.filter(t=>t.payStatus==="paid")),insDue:sum(ins.filter(t=>t.payStatus!=="paid")),insN:ins.length};
 }
 function rpGroup(r){
   const dr=new Map(),vh=new Map();
@@ -3418,8 +3466,9 @@ function renderReports(){
   if(!$("rpKpi"))return;
   const r=rpData(),g=rpGroup(r);
   $("rpRangeLabel").textContent=r.from.split("-").reverse().join(".")+" – "+r.to.split("-").reverse().join(".");
-  $("rpKpi").innerHTML=[["Toplam Gelir",money(r.rev)],["Toplam Gider",money(r.exp)],["Net Kazanç",money(r.rev-r.exp)],["Tamamlanan İş",r.ok.length]]
-    .map(([a,b])=>`<div class="rp-kpi"><small>${a}</small><b>${b}</b></div>`).join("");
+  $("rpKpi").innerHTML=[["Toplam Gelir",money(r.rev)],["Toplam Gider",money(r.exp)],["Net Kazanç",money(r.rev-r.exp)],["Tamamlanan İş",r.ok.length],
+    ["Nakit / Şahıs",money(r.cashSum)],["Sigortadan Alınan",money(r.insPaid)],["Sigortadan Bekleyen",money(r.insDue),r.insDue>0],["Sigortalı İş",r.insN]]
+    .map(([a,b,w])=>`<div class="rp-kpi"><small>${a}</small><b${w?' style="color:#fcd34d"':""}>${b}</b></div>`).join("");
   const days=Math.round((new Date(r.to)-new Date(r.from))/864e5)+1, byDay=days<=31, bk=new Map();
   if(byDay)for(let i=0;i<days;i++){const d=new Date(r.from);d.setDate(d.getDate()+i);bk.set(rpYmd(d),0);}
   r.ok.forEach(t=>{const d=tripDay(t),k=byDay?d:d.slice(0,7);bk.set(k,(bk.get(k)||0)+(Number(t.fee)||0));});
@@ -3448,9 +3497,9 @@ $("rpCsvBtn").onclick=()=>{
   const r=rpData();
   const q=v=>{v=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
   const n=v=>String(Number(v)||0).replace(".",",");
-  const rows=[["Tür","Tarih","Şoför","Araç","İş Türü / Kategori","Cari","Alış","Varış","Tutar (TL)","Açıklama"]];
-  r.ok.forEach(t=>rows.push(["Gelir",tripDay(t),t.driverName,t.truckPlate,t.jobType,t.client,t.pickup,t.dropoff,n(t.fee),t.vehicleInfo]));
-  r.exps.forEach(e=>rows.push(["Gider",rpDay(e.date),e.driverName,e.plate,e.category,"","","",n(e.amount),e.invoiceNo||""]));
+  const rows=[["Tür","Tarih","Şoför","Araç","İş Türü / Kategori","Cari","Alış","Varış","Tutar (TL)","Açıklama","Ödeme Şekli","Sigorta Şirketi","Dosya No","Tahsilat"]];
+  r.ok.forEach(t=>rows.push(["Gelir",tripDay(t),t.driverName,t.truckPlate,t.jobType,t.client,t.pickup,t.dropoff,n(t.fee),t.vehicleInfo,t.payType==="insurance"?"Sigorta":t.payType==="cash"?"Nakit (Şahıs)":"Belirtilmedi",t.insurer||"",t.claimNo||"",t.payType==="insurance"?(t.payStatus==="paid"?"Alındı":"Alınmadı"):t.payType?"Alındı":""]));
+  r.exps.forEach(e=>rows.push(["Gider",rpDay(e.date),e.driverName,e.plate,e.category,"","","",n(e.amount),e.invoiceNo||"","","","",""]));
   rpDownload(`rapor_${r.from}_${r.to}.csv`,"\ufeff"+rows.map(a=>a.map(q).join(";")).join("\r\n"),"text/csv;charset=utf-8");
 };
 function openPrint(title,body){
@@ -3470,9 +3519,10 @@ $("rpPrintBtn").onclick=()=>{
   openPrint("Rapor",`<h1>${safe(c.name||"İşletme")} – Faaliyet Raporu</h1>
   <div class="m">${safe(r.from.split("-").reverse().join("."))} – ${safe(r.to.split("-").reverse().join("."))} • Oluşturma: ${safe(new Date().toLocaleString("tr-TR"))}</div>
   <div class="k"><div>Toplam Gelir<b>${money(r.rev)}</b></div><div>Toplam Gider<b>${money(r.exp)}</b></div><div>Net Kazanç<b>${money(r.rev-r.exp)}</b></div><div>İş Sayısı<b>${r.ok.length}</b></div></div>
+  <div class="k"><div>Nakit / Şahıs<b>${money(r.cashSum)}</b></div><div>Sigortadan Alınan<b>${money(r.insPaid)}</b></div><div>Sigortadan Bekleyen<b>${money(r.insDue)}</b></div><div>Sigortalı İş<b>${r.insN}</b></div></div>
   <h2>Şoför Bazlı</h2><table><tr><th>Şoför</th><th class="r">İş</th><th class="r">Gelir</th></tr>${g.dr.map(([n,o])=>tr([safe(n),o.n,money(o.rev)])).join("")}</table>
   <h2>Araç Bazlı</h2><table><tr><th>Araç</th><th class="r">İş</th><th class="r">Gelir</th><th class="r">Gider</th><th class="r">Net</th></tr>${g.vh.map(([n,o])=>tr([safe(n),o.n,money(o.rev),money(o.exp),money(o.rev-o.exp)])).join("")}</table>
-  <h2>İş Listesi</h2><table><tr><th>Tarih</th><th>Şoför</th><th>Araç</th><th>Cari</th><th>Güzergah</th><th class="r">Ücret</th></tr>${r.ok.map(t=>tr([safe(tripDay(t)),safe(t.driverName),safe(t.truckPlate),safe(t.client),safe((t.pickup||"")+" → "+(t.dropoff||"")),money(t.fee)])).join("")}</table>`);
+  <h2>İş Listesi</h2><table><tr><th>Tarih</th><th>Şoför</th><th>Araç</th><th>Cari</th><th>Güzergah</th><th>Ödeme</th><th class="r">Ücret</th></tr>${r.ok.map(t=>tr([safe(tripDay(t)),safe(t.driverName),safe(t.truckPlate),safe(t.client),safe((t.pickup||"")+" → "+(t.dropoff||"")),safe(payText(t)),money(t.fee)])).join("")}</table>`);
 };
 function printReceipt(id){
   const t=data.trips.find(x=>x.id===id);if(!t)return notify("İş kaydı bulunamadı.");
@@ -3482,9 +3532,72 @@ function printReceipt(id){
   openPrint("Makbuz "+no,`<div class="box"><h1>${safe(c.name||"İşletme")}</h1>
   <div class="m">${safe([c.city,c.phone,c.taxNo&&c.taxNo!=="0000000000"?"V.N: "+c.taxNo:""].filter(Boolean).join(" • "))}</div>
   <h2>HİZMET MAKBUZU</h2><div class="m">Makbuz No: ${safe(no)} • Tarih: ${safe(tripDay(t).split("-").reverse().join("."))}</div>
-  <table>${row("Müşteri / Cari",t.client)}${row("Çekilen Araç",[t.vehiclePlate,t.vehicleInfo].filter(Boolean).join(" – "))}${row("İş Türü",t.jobType)}${row("Alış Noktası",t.pickup)}${row("Varış Noktası",t.dropoff)}${row("Çekici / Şoför",[t.truckPlate,t.driverName].filter(Boolean).join(" / "))}</table>
+  <table>${row("Müşteri / Cari",t.client)}${row("Çekilen Araç",[t.vehiclePlate,t.vehicleInfo].filter(Boolean).join(" – "))}${row("İş Türü",t.jobType)}${row("Alış Noktası",t.pickup)}${row("Varış Noktası",t.dropoff)}${row("Ödeme",payText(t))}${row("Dosya No",t.claimNo)}${row("Çekici / Şoför",[t.truckPlate,t.driverName].filter(Boolean).join(" / "))}</table>
   <p style="margin-top:16px">Tutar: <span class="big">${money(t.fee)}</span></p>
   <p class="m" style="margin-top:18px">Bu belge bilgi amaçlıdır; fatura veya mali belge yerine geçmez.</p></div>`);
+}
+
+/* ===== ÖDEME ŞEKLİ: SİGORTA / NAKİT ===== */
+let tripPayMode="cash";
+function setTripPayUi(m){
+  tripPayMode=m;
+  document.querySelectorAll("#tripPayChoice [data-pay]").forEach(b=>b.classList.toggle("active",b.dataset.pay===m));
+  $("tripInsuranceBox").classList.toggle("hidden",m!=="insurance");
+}
+document.querySelectorAll("#tripPayChoice [data-pay]").forEach(b=>b.onclick=()=>setTripPayUi(b.dataset.pay));
+$("tripForm").addEventListener("reset",()=>setTripPayUi("cash"));
+$("tripPayFilter").onchange=()=>renderAdmin();
+function payText(t){
+  if(t.payType==="insurance")return "Sigorta"+(t.insurer?" – "+t.insurer:"")+" • "+(t.payStatus==="paid"?"Alındı":"Alınmadı");
+  if(t.payType==="cash")return "Nakit (Şahıs) • Alındı";
+  return "Belirtilmedi";
+}
+function payBadge(t){
+  const cls=t.payType?(t.payType==="cash"||t.payStatus==="paid"?"pay-ok":"pay-due"):"pay-na";
+  return `<span class="pay-badge ${cls}">${safe(payText(t))}</span>`;
+}
+async function markTripPaid(id,paid){
+  try{
+    await cloudGet("trips");
+    if(!data.trips.some(x=>x.id===id))return notify("İş kaydı bulunamadı.");
+    await cloudSave("trips",data.trips.map(x=>x.id===id?{...x,payStatus:paid?"paid":"unpaid",paidAt:paid?Date.now():null}:x));
+    renderAdmin();
+    notify(paid?"Sigorta tahsilatı alındı olarak işaretlendi.":"Tahsilat durumu 'Alınmadı' yapıldı.");
+  }catch(err){notify("Güncellenemedi: "+err.message)}
+}
+function editTripPayment(id){
+  const t=data.trips.find(x=>x.id===id);if(!t)return;
+  const m=document.createElement("div");m.className="pay-modal";
+  const ins=t.payType==="insurance";
+  m.innerHTML=`<div class="space-y-3">
+    <h3 class="text-white font-extrabold text-base">Ödeme Bilgisi</h3>
+    <div><label class="app-label">Ödeme Şekli</label>
+      <select id="pmType" class="app-field"><option value="cash">Nakit (Şahıs)</option><option value="insurance">Sigorta</option></select></div>
+    <div id="pmIns" class="space-y-3 ${ins?"":"hidden"}">
+      <div><label class="app-label">Sigorta Şirketi</label><input id="pmInsurer" class="app-field" value="${safe(t.insurer||"")}"></div>
+      <div><label class="app-label">Hasar / Dosya No</label><input id="pmClaim" class="app-field" value="${safe(t.claimNo||"")}"></div>
+      <div><label class="app-label">Tahsilat</label>
+        <select id="pmStatus" class="app-field"><option value="unpaid">Alınmadı</option><option value="paid">Alındı</option></select></div>
+    </div>
+    <div class="flex gap-2 pt-1"><button type="button" id="pmSave" class="btn-primary-cyan flex-1 py-2.5">Kaydet</button><button type="button" id="pmCancel" class="btn-mini">Vazgeç</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  $("pmType").value=ins?"insurance":"cash";$("pmStatus").value=t.payStatus==="paid"?"paid":"unpaid";
+  $("pmType").onchange=()=>$("pmIns").classList.toggle("hidden",$("pmType").value!=="insurance");
+  $("pmCancel").onclick=()=>m.remove();
+  m.addEventListener("click",e=>{if(e.target===m)m.remove();});
+  $("pmSave").onclick=async()=>{
+    const type=$("pmType").value,insurer=$("pmInsurer").value.trim();
+    if(type==="insurance"&&!insurer)return notify("Lütfen sigorta şirketini girin.");
+    const st=type==="insurance"?$("pmStatus").value:"paid";
+    try{
+      await cloudGet("trips");
+      await cloudSave("trips",data.trips.map(x=>x.id===id?{...x,payType:type,payStatus:st,
+        insurer:type==="insurance"?insurer:"",claimNo:type==="insurance"?$("pmClaim").value.trim():"",
+        paidAt:st==="paid"?(x.paidAt||Date.now()):null}:x));
+      m.remove();renderAdmin();notify("Ödeme bilgisi güncellendi.");
+    }catch(err){notify("Güncellenemedi: "+err.message)}
+  };
 }
 
 function portalSync(){
@@ -4424,6 +4537,12 @@ function renderAdmin(){
   const q=($("tripSearchInput").value||"").toLowerCase().trim();
   const filteredTrips=cTrips.filter(t=>{
     if(tripFilterMode==="pending" && t.approvalStatus!=="pending")return false;
+    const pf=$("tripPayFilter").value;
+    if(pf==="cash"&&t.payType!=="cash")return false;
+    if(pf==="insurance"&&t.payType!=="insurance")return false;
+    if(pf==="ins_unpaid"&&!(t.payType==="insurance"&&t.payStatus!=="paid"))return false;
+    if(pf==="ins_paid"&&!(t.payType==="insurance"&&t.payStatus==="paid"))return false;
+    if(pf==="none"&&t.payType)return false;
     if(!q)return true;
     return [t.driverName,t.truckPlate,t.vehiclePlate,t.vehicleInfo,t.client,t.pickup,t.dropoff]
       .some(v=>String(v||"").toLowerCase().includes(q));
@@ -4441,11 +4560,15 @@ function renderAdmin(){
       </div>
       <p class="text-xs text-cyan-300 font-semibold">Cari: ${safe(t.client||"Yönetici Onayında")} • ${safe(t.jobType||"Çekici")}</p>
       <p class="text-xs text-slate-200">${safe(t.pickup)} → ${safe(t.dropoff)}</p>
+      <div>${payBadge(t)}${t.claimNo?`<span class="text-[11px] text-slate-400 ml-2">Dosya No: ${safe(t.claimNo)}</span>`:""}</div>
       ${t.driverNote?`<p class="text-xs text-slate-400">Not: ${safe(t.driverNote)}</p>`:""}
       <p class="text-[11px] text-slate-400">Şoför: ${safe(t.driverName)} • ${safe(t.date)}</p>
       ${renderPhotos(t)}
       <div class="flex flex-wrap gap-2 pt-2">
         ${t.approvalStatus==="pending"?`<button type="button" class="btn-soft-green" onclick="approveTrip('${safe(t.id)}')">İşi Onayla</button>`:""}
+        ${t.payType==="insurance"&&t.payStatus!=="paid"?`<button type="button" class="btn-soft-green" onclick="markTripPaid('${safe(t.id)}',true)">Tahsil Edildi</button>`:""}
+        ${t.payType==="insurance"&&t.payStatus==="paid"?`<button type="button" class="btn-mini" onclick="markTripPaid('${safe(t.id)}',false)">Alınmadı Yap</button>`:""}
+        <button type="button" class="btn-mini" onclick="editTripPayment('${safe(t.id)}')">Ödemeyi Düzenle</button>
         <button type="button" class="btn-mini" onclick="printReceipt('${safe(t.id)}')">Makbuz</button>
         <button type="button" class="btn-soft-red" onclick="deleteTrip('${safe(t.id)}')">Sil</button>
       </div>
