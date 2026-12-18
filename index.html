@@ -1971,6 +1971,7 @@ async function readNode(node){
     return [];
   }
   const cl=fbClaims(),sup=cl.r==="super";
+  if(cl.r==="driver"&&(node==="staff"||node==="clients"))return [];
   const url=`${DB}/${keyFor(node)}${sup?"":"/"+encodeURIComponent(cl.c||"")}.json?auth=${encodeURIComponent(tok)}`;
   const res=await fetch(url,{cache:"no-store"});
   if(!res.ok)throw new Error(node+" okunamadı.");
@@ -1983,14 +1984,19 @@ async function saveB(node,list){
   const fb=normCode(fbClaims().c||activeCompanyId||"AYKUT101");
   const prev=new Map((data[node]||[]).map(x=>[x.id,x]));
   const groups={},key=id=>String(id).replace(/[.$#\[\]\/]/g,"_");
-  const put=(cid,id,v)=>{(groups[cid]=groups[cid]||{})[key(id)]=v;};
+  const put=(cid,path,v)=>{(groups[cid]=groups[cid]||{})[path]=v;};
+  // field-level: mevcut kayıtlarda yalnızca değişen alanlar yazılır (rol kuralları alan bazlı çalışır)
   list.forEach((x,i)=>{
     const id=x.id||`${node}_${i}`,old=prev.get(id);prev.delete(id);
-    if(old&&JSON.stringify(old)===JSON.stringify(x))return;
     const cid=normCode(x.companyId||(old&&old.companyId)||fb);
-    put(cid,id,{...x,id,companyId:x.companyId||cid});
+    if(!old){put(cid,key(id),{...x,id,companyId:x.companyId||cid});return;}
+    if(JSON.stringify(old)===JSON.stringify(x))return;
+    new Set([...Object.keys(old),...Object.keys(x)]).forEach(k=>{
+      if(JSON.stringify(old[k])===JSON.stringify(x[k]))return;
+      put(cid,key(id)+"/"+k,x[k]===undefined?null:x[k]);
+    });
   });
-  prev.forEach((old,id)=>put(normCode(old.companyId||fb),id,null));
+  prev.forEach((old,id)=>put(normCode(old.companyId||fb),key(id),null));
   for(const [cid,patch] of Object.entries(groups)){
     const res=await fetch(`${DB}/${keyFor(node)}/${encodeURIComponent(cid)}.json?auth=${encodeURIComponent(tok)}`,{
       method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)
