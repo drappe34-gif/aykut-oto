@@ -48,7 +48,7 @@ module.exports = async (req, res) => {
     if (!admin.apps.length) {
       admin.initializeApp({ credential: getCredential() });
     }
-    const token = await admin.auth().createCustomToken("super-admin", { role: "super" });
+    const token = await admin.auth().createCustomToken("super-admin", { role: "super", r: "super" });
     let session = null;
     try { session = require("./_lib").sign({ r: "super" }, 8 * 3600); } catch (e) {}
     return res.status(200).json({ token, session });
