@@ -444,6 +444,38 @@ body.portal #homeSection:not(.hidden){display:block}
 .pay-na{color:#94a3b8;background:rgba(148,163,184,.1);border-color:rgba(148,163,184,.25)}
 .pay-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,12,.72)}
 .pay-modal>div{width:100%;max-width:420px;background:#0b111a;border:1px solid rgba(148,163,184,.2);border-radius:18px;padding:20px}
+
+/* ===== YÖNETİCİ SOL MENÜ ===== */
+#adminNav,#anToggle,#anScrim,#alarmBar{display:none}
+body.adminnav #adminNav{display:flex}
+body.adminnav #anToggle{display:flex}
+body.adminnav #anScrim{display:block}
+body.adminnav header,body.adminnav .bottom-nav{display:none!important}
+body.adminnav{padding-top:calc(60px + env(safe-area-inset-top));padding-bottom:24px}
+body.adminnav #adminDashboard [data-apage]:not(.apage-on){display:none!important}
+#adminNav{position:fixed;left:0;top:0;bottom:0;width:288px;z-index:60;flex-direction:column;padding:20px 14px;background:linear-gradient(180deg,rgba(11,17,26,.97),rgba(7,11,18,.98));border-right:1px solid rgba(148,163,184,.14);overflow-y:auto;transform:translateX(-100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#adminNav.open{transform:none;box-shadow:20px 0 60px rgba(0,0,0,.5)}
+#adminNav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:11px 12px;border-radius:11px;font-size:13px;font-weight:700;color:#94a3b8;transition:background .2s,color .2s}
+#adminNav button:hover{background:rgba(148,163,184,.09);color:#f1f5f9}
+#adminNav button.active{background:linear-gradient(90deg,rgba(34,211,238,.18),rgba(34,211,238,.04));color:#fff;box-shadow:inset 3px 0 0 var(--accent-bright)}
+.an-label{padding:14px 12px 6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#64748b;text-transform:uppercase}
+.an-badge{margin-left:auto;min-width:20px;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:800;text-align:center;color:#04131a;background:#fbbf24}
+.an-badge:empty{display:none}
+#anScrim{position:fixed;inset:0;z-index:55;background:rgba(2,6,12,.6);opacity:0;pointer-events:none;transition:opacity .3s}
+#anScrim.show{opacity:1;pointer-events:auto}
+#anToggle{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:50;width:44px;height:44px;align-items:center;justify-content:center;border-radius:12px;color:#e2e8f0;background:rgba(17,25,39,.92);border:1px solid rgba(148,163,184,.2)}
+@media(min-width:1024px){
+  body.adminnav{padding-left:288px;padding-top:0}
+  body.adminnav #adminNav{transform:none}
+  body.adminnav #anToggle,body.adminnav #anScrim{display:none}
+}
+#alarmBar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:120;align-items:center;gap:12px;max-width:92vw;padding:12px 16px;border-radius:16px;background:#7f1d1d;border:1px solid #f87171;color:#fff;font-size:13px;font-weight:700;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:alarmPulse 1s ease-in-out infinite}
+#alarmBar.on{display:flex}
+#alarmBar button{padding:7px 12px;border-radius:10px;background:#fff;color:#7f1d1d;font-weight:800;font-size:12px}
+@keyframes alarmPulse{50%{box-shadow:0 0 0 8px rgba(248,113,113,.25),0 20px 60px rgba(0,0,0,.6)}}
+.nt-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:12px;background:#0e1623;border:1px solid rgba(148,163,184,.14)}
+.nt-row b{display:block;color:#fff;font-size:13px}.nt-row small{display:block;color:#94a3b8;font-size:11px;margin-top:2px}
+.nt-row input[type=checkbox]{width:20px;height:20px;accent-color:#22d3ee}
 </style>
 </head>
 <body class="min-h-screen">
@@ -984,6 +1016,13 @@ body.portal #homeSection:not(.hidden){display:block}
             <option value="Yıkama / Sarf Malzeme">Yıkama / Sarf Malzeme</option>
             <option value="Diğer Gider">Diğer Gider</option>
           </select>
+        </div>
+
+        <div id="expFuelBox" style="display:none">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="app-label">Litre</label><input id="expLiters" class="app-field" type="number" min="0" step="0.01" placeholder="Örn: 45"></div>
+            <div><label class="app-label">Araç km</label><input id="expKm" class="app-field" type="number" min="0" step="1" placeholder="Güncel km"></div>
+          </div>
         </div>
 
         <div>
@@ -2363,6 +2402,7 @@ function unlockNotificationSound(){
 }
 function playAlertTone(){
   try{
+    if(notifPrefs().sound===false)return;
     if(!notificationAudio)return;
     if(notificationAudio.state==="suspended")notificationAudio.resume();
     const ctx=notificationAudio,now=ctx.currentTime;
@@ -2439,12 +2479,14 @@ async function syncLiveChanges(showToast=false){
 
     if(superAdminUnlocked && newCompanyApps.length){
       newCompanyApps.forEach(c=>{
+        alertEvent("🏢 Yeni işletme başvurusu",`${c.name} (${normCode(c.id)})`,"app_"+normCode(c.id));
         notify(`🏢 YENİ İŞLETME BAŞVURUSU!\n${c.name} (${normCode(c.id)}) • ${c.city||"-"} • Vergi No: ${c.taxNo||"-"}`);
       });
       playAlertTone();
     }
     if(superAdminUnlocked && newPaymentRequests.length){
       newPaymentRequests.forEach(c=>{
+        alertEvent("💳 Yeni ödeme bildirimi",`${c.name} (${normCode(c.id)})`,"pay_"+normCode(c.id));
         const pKey=normalizePlanKey(c.paymentRequest?.plan);
         notify(`💳 YENİ ÖDEME BİLDİRİMİ!\n${c.name} (${normCode(c.id)}) • ${PLAN_CONFIG[pKey].label} (${PLAN_CONFIG[pKey].transferAmountText})`);
       });
@@ -2452,18 +2494,21 @@ async function syncLiveChanges(showToast=false){
     }
     if(!$("adminSection").classList.contains("hidden") && adminUnlocked && newTripItems.length){
       newTripItems.forEach(t=>{
+        alertEvent("🔔 Yeni iş geldi",`${t.driverName||"Şoför"}: ${t.pickup||"-"} → ${t.dropoff||"-"} • ${moneyShort(t.fee)}`,"trip_"+t.id);
         notify(`🔔 YENİ İŞ GELDİ!\n${t.driverName||"Şoför"} • ${t.pickup||"-"} → ${t.dropoff||"-"}\nTutar: ${moneyShort(t.fee)}`);
       });
       playAlertTone();
     }
     if(!$("adminSection").classList.contains("hidden") && adminUnlocked && newDriverItems.length){
       newDriverItems.forEach(d=>{
+        alertEvent("👤 Yeni şoför başvurusu",`${d.name} (${d.plate||"-"}) onay bekliyor.`,"drv_"+d.id);
         notify(`👤 YENİ ŞOFÖR BAŞVURUSU\n${d.name} (${d.plate}) onay bekliyor.`);
       });
       playAlertTone();
     }
     if(activeDriver && newJobForMe.length){
       newJobForMe.forEach(j=>{
+        alertEvent("📩 Yeni iş atandı",`${j.pickup||"-"} → ${j.dropoff||"-"}`,"job_"+j.id);
         notify(`📩 MESAJ KUTUSUNA YENİ İŞ DÜŞTÜ!\n${j.pickup||"-"} → ${j.dropoff||"-"}`);
       });
       playAlertTone();
@@ -2929,7 +2974,9 @@ $("driverExpenseForm").onsubmit=async e=>{
       invoiceNo:inv,
       title,
       amount,
-      date
+      date,
+      liters:String(cat).startsWith("Yakıt")?(Number($("expLiters").value)||0):0,
+      km:Number($("expKm").value)||0
     };
     await cloudSave("entries",[item,...data.entries]);
     e.target.reset();
@@ -3600,6 +3647,330 @@ function editTripPayment(id){
   };
 }
 
+/* ===== BİLDİRİMLER (cihaz bildirimi, ses, alarm) ===== */
+const NOTIF_KEY="aykut_notif_prefs";
+function notifPrefs(){try{return {sys:false,sound:true,alarm:false,...JSON.parse(localStorage.getItem(NOTIF_KEY)||"{}")};}catch(e){return {sys:false,sound:true,alarm:false};}}
+function saveNotifPrefs(p){try{localStorage.setItem(NOTIF_KEY,JSON.stringify(p));}catch(e){}}
+let alarmT=null,alarmStopT=null,flashT=null;
+function stopAlarm(){clearInterval(alarmT);clearTimeout(alarmStopT);alarmT=alarmStopT=null;$("alarmBar").classList.remove("on");}
+function startAlarm(msg){
+  stopAlarm();
+  $("alarmMsg").textContent=msg;$("alarmBar").classList.add("on");
+  playAlertTone();alarmT=setInterval(playAlertTone,1800);alarmStopT=setTimeout(stopAlarm,120000);
+}
+function flashTitle(msg){
+  if(!document.hidden)return;
+  clearInterval(flashT);const base=document.title;let on=false;
+  flashT=setInterval(()=>{document.title=(on=!on)?msg:base;},900);
+  const stop=()=>{clearInterval(flashT);document.title=base;document.removeEventListener("visibilitychange",stop);};
+  document.addEventListener("visibilitychange",stop);
+}
+function alertEvent(title,body,tag){
+  const p=notifPrefs();
+  if(p.sys&&"Notification" in window&&Notification.permission==="granted"){
+    const o={body,tag:tag||"aykut",renotify:true,icon:"icons/icon-192.png",badge:"icons/icon-192.png",vibrate:[300,120,300,120,500],requireInteraction:!!p.alarm,data:{url:"./"}};
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){
+      navigator.serviceWorker.getRegistration().then(r=>{if(r)return r.showNotification(title,o);new Notification(title,o);}).catch(()=>{});
+    }else{try{new Notification(title,o);}catch(e){}}
+  }
+  try{if(navigator.vibrate)navigator.vibrate([300,120,300,120,500]);}catch(e){}
+  flashTitle(title);
+  if(p.alarm)startAlarm(title+" — "+body);
+}
+async function enableSystemNotifications(){
+  if(!("Notification" in window))return notify("Bu tarayıcı cihaz bildirimlerini desteklemiyor.");
+  if(Notification.permission==="denied")return notify("Bildirimler tarayıcıdan engellenmiş. Adres çubuğundaki kilit simgesinden izin verin.");
+  const r=await Notification.requestPermission();
+  const p=notifPrefs();p.sys=r==="granted";saveNotifPrefs(p);
+  unlockNotificationSound();
+  refreshNotifUi();
+  notify(r==="granted"?"Cihaz bildirimleri açıldı.":"Bildirim izni verilmedi.");
+}
+function refreshNotifUi(){
+  const p=notifPrefs(),perm=("Notification" in window)?Notification.permission:"unsupported";
+  const st=$("ntSysState");if(st)st.textContent=perm==="granted"&&p.sys?"Açık":perm==="denied"?"Tarayıcıda engelli":perm==="unsupported"?"Desteklenmiyor":"Kapalı";
+  if($("ntSound"))$("ntSound").checked=p.sound!==false;
+  if($("ntAlarm"))$("ntAlarm").checked=!!p.alarm;
+  const b=$("drvNotifBtn");if(b)b.textContent=perm==="granted"&&p.sys?"Cihaz bildirimleri açık ✓":"Cihaz bildirimlerini aç";
+}
+
+
+/* ===== YAKIT & MASRAFLAR (araç ve şoför bazlı) ===== */
+const FUEL_CATS=["Yakıt (Mazot / Benzin)","Otoyol / Köprü / HGS","Bakım / Tamir / Lastik","Yemek / Harcırah","Yıkama / Sarf Malzeme","Diğer Gider"];
+const isFuelCat=c=>String(c||"").startsWith("Yakıt");
+let fuelRange="month";
+const fnum=(n,d=1)=>Number(n).toFixed(d).replace(".",",");
+function fuelDates(){
+  const now=new Date(),t=rpYmd(now);
+  if(fuelRange==="month")return [rpYmd(new Date(now.getFullYear(),now.getMonth(),1)),t];
+  if(fuelRange==="30"){const d=new Date(now);d.setDate(d.getDate()-29);return [rpYmd(d),t];}
+  if(fuelRange==="year")return [now.getFullYear()+"-01-01",t];
+  return ["0000-00-00","9999-99-99"];
+}
+function companyExpenses(){
+  const cid=normCode(activeCompanyId);
+  return data.entries.filter(e=>normCode(e.companyId||"AYKUT101")===cid&&e.type==="expense");
+}
+function knownPlates(){
+  const cid=normCode(activeCompanyId),mine=x=>normCode(x.companyId||"AYKUT101")===cid,set=new Set();
+  [...data.inspections.filter(mine).map(x=>x.plate),...data.trips.filter(mine).map(x=>x.truckPlate),...data.drivers.filter(mine).map(x=>x.plate),...companyExpenses().map(x=>x.plate)]
+    .forEach(p=>{const n=normPlate(p);if(n)set.add(n);});
+  return [...set].sort();
+}
+function setOptions(sel,vals,first){
+  if(!sel)return;const cur=sel.value;
+  sel.innerHTML=`<option value="">${first}</option>`+vals.map(([v,l])=>`<option value="${safe(v)}">${safe(l)}</option>`).join("");
+  if(vals.some(([v])=>v===cur))sel.value=cur;
+}
+function fuelConsumption(list){
+  const f=list.filter(e=>isFuelCat(e.category)&&Number(e.km)>0&&Number(e.liters)>0).sort((a,b)=>Number(a.km)-Number(b.km));
+  if(f.length<2)return null;
+  const dist=Number(f[f.length-1].km)-Number(f[0].km);if(dist<=0)return null;
+  return f.slice(1).reduce((s,e)=>s+Number(e.liters),0)/dist*100;
+}
+function initFuelPage(){
+  const box=$("fuelPage");
+  box.innerHTML=`<div class="app-card p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div><span class="text-[11px] font-extrabold text-cyan-400 uppercase tracking-wider">Yakıt & Masraflar</span>
+        <h3 class="text-lg font-extrabold text-white mt-0.5">Araç ve Şoför Bazlı Gider Takibi</h3></div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn-mini" data-fr="month">Bu Ay</button><button type="button" class="btn-mini" data-fr="30">Son 30 Gün</button>
+        <button type="button" class="btn-mini" data-fr="year">Bu Yıl</button><button type="button" class="btn-mini" data-fr="all">Tümü</button></div></div>
+    <div id="fuelKpi" class="rp-kpis"></div>
+    <div><h4 class="font-bold text-sm text-white mb-2">Kategoriye Göre</h4><div id="fuelCats" class="space-y-2"></div></div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div><h4 class="font-bold text-sm text-white mb-2">Araç Bazlı</h4><div id="fuelVeh" class="app-subcard overflow-x-auto"></div></div>
+      <div><h4 class="font-bold text-sm text-white mb-2">Şoför Bazlı</h4><div id="fuelDrv" class="app-subcard overflow-hidden"></div></div></div></div>
+  <form id="fxForm" class="app-card p-5 space-y-3">
+    <h4 class="font-bold text-sm text-white">Masraf / Yakıt Ekle</h4>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div><label class="app-label">Araç (plaka) *</label><input id="fxPlate" class="app-field" list="fxPlates" placeholder="34ABC123" required><datalist id="fxPlates"></datalist></div>
+      <div><label class="app-label">Şoför</label><select id="fxDriver" class="app-field"></select></div>
+      <div><label class="app-label">Kategori *</label><select id="fxCat" class="app-field" required><option value="">Seçin</option>${FUEL_CATS.map(c=>`<option>${c}</option>`).join("")}</select></div>
+      <div><label class="app-label">Tarih *</label><input id="fxDate" class="app-field" type="date" required></div>
+      <div><label class="app-label">Tutar (₺) *</label><input id="fxAmount" class="app-field" type="number" min="0.01" step="0.01" required></div>
+      <div><label class="app-label">Fiş / Fatura No</label><input id="fxInv" class="app-field"></div>
+      <div id="fxFuel" style="display:none"><label class="app-label">Litre</label><input id="fxLiters" class="app-field" type="number" min="0" step="0.01"></div>
+      <div><label class="app-label">Araç km</label><input id="fxKm" class="app-field" type="number" min="0" step="1" placeholder="Opsiyonel"></div>
+    </div>
+    <div><label class="app-label">Açıklama</label><input id="fxNote" class="app-field"></div>
+    <button type="submit" class="btn-primary-cyan px-5 py-2.5">Kaydet</button></form>
+  <div class="app-card p-5 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2"><h4 class="font-bold text-sm text-white">Kayıtlar</h4><button type="button" id="fxCsv" class="btn-soft-green">Excel (CSV) İndir</button></div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><select id="ffVeh" class="app-field"></select><select id="ffDrv" class="app-field"></select><select id="ffCat" class="app-field"></select></div>
+    <div id="fuelList" class="space-y-2"></div></div>`;
+  box.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{fuelRange=b.dataset.fr;renderFuelPage();});
+  ["ffVeh","ffDrv","ffCat"].forEach(id=>$(id).onchange=renderFuelPage);
+  $("fxDate").value=rpYmd(new Date());
+  $("fxCat").onchange=()=>{$("fxFuel").style.display=isFuelCat($("fxCat").value)?"":"none";};
+  $("fxCsv").onclick=()=>{
+    const q=v=>{v=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+    const rows=[["Tarih","Araç","Şoför","Kategori","Tutar (TL)","Litre","Km","Fiş No","Açıklama"]];
+    fuelFiltered().forEach(e=>rows.push([rpDay(e.date),e.plate,e.driverName,e.category||e.title,String(Number(e.amount)||0).replace(".",","),e.liters||"",e.km||"",e.invoiceNo||"",e.title||""]));
+    rpDownload("masraflar_"+rpYmd(new Date())+".csv","\ufeff"+rows.map(a=>a.map(q).join(";")).join("\r\n"),"text/csv;charset=utf-8");
+  };
+  $("fxForm").onsubmit=async e=>{
+    e.preventDefault();
+    const cid=normCode(activeCompanyId),plate=normPlate($("fxPlate").value),cat=$("fxCat").value,date=$("fxDate").value,amount=Number($("fxAmount").value)||0;
+    if(!plate||!cat||!date||amount<=0)return notify("Araç, kategori, tarih ve tutar zorunludur.");
+    const drv=data.drivers.find(d=>d.id===$("fxDriver").value),inv=$("fxInv").value.trim(),note=$("fxNote").value.trim();
+    try{
+      await cloudGet("companies");
+      const cw=checkCanWrite(cid,"expense");if(!cw.ok)return notify(cw.msg);
+      await cloudGet("entries");
+      const item={id:"entry_"+Date.now(),companyId:cid,type:"expense",plate,category:cat,driverId:drv?drv.id:"",driverGmail:drv?drv.gmail:"",driverName:drv?drv.name:"",
+        invoiceNo:inv,title:`[${plate}] ${cat}${inv?" (Fiş: "+inv+")":""}${note?" - "+note:""}${drv?" • ("+drv.name+")":""}`,amount,date,
+        liters:isFuelCat(cat)?(Number($("fxLiters").value)||0):0,km:Number($("fxKm").value)||0};
+      await cloudSave("entries",[item,...data.entries]);
+      e.target.reset();$("fxDate").value=rpYmd(new Date());$("fxFuel").style.display="none";
+      renderAdmin();notify("Masraf kaydedildi.");
+    }catch(err){notify("Kaydedilemedi: "+err.message)}
+  };
+  const cs=$("expCategory");
+  if(cs){cs.addEventListener("change",()=>{$("expFuelBox").style.display=isFuelCat(cs.value)?"":"none";});
+    $("driverExpenseForm").addEventListener("reset",()=>{$("expFuelBox").style.display="none";});}
+}
+function fuelFiltered(){
+  const [from,to]=fuelDates(),v=$("ffVeh")?$("ffVeh").value:"",d=$("ffDrv")?$("ffDrv").value:"",c=$("ffCat")?$("ffCat").value:"";
+  return companyExpenses().filter(e=>{const dt=rpDay(e.date);return dt>=from&&dt<=to&&(!v||normPlate(e.plate)===v)&&(!d||e.driverId===d)&&(!c||(e.category||"Diğer Gider")===c);})
+    .sort((a,b)=>rpDay(b.date).localeCompare(rpDay(a.date))||String(b.id).localeCompare(String(a.id)));
+}
+function renderFuelPage(){
+  if(!$("fuelKpi")||!adminUnlocked)return;
+  const cid=normCode(activeCompanyId),mine=x=>normCode(x.companyId||"AYKUT101")===cid;
+  const drivers=data.drivers.filter(x=>mine(x)&&x.status==="approved");
+  document.querySelectorAll("[data-fr]").forEach(b=>b.classList.toggle("active-filter",b.dataset.fr===fuelRange));
+  const plates=knownPlates();
+  $("fxPlates").innerHTML=plates.map(p=>`<option value="${safe(p)}">`).join("");
+  setOptions($("fxDriver"),drivers.map(x=>[x.id,x.name]),"Şoför seçin (opsiyonel)");
+  setOptions($("ffVeh"),plates.map(p=>[p,p]),"Tüm araçlar");
+  setOptions($("ffDrv"),drivers.map(x=>[x.id,x.name]),"Tüm şoförler");
+  setOptions($("ffCat"),FUEL_CATS.map(c=>[c,c]),"Tüm kategoriler");
+  const list=fuelFiltered(),tot=list.reduce((a,e)=>a+(Number(e.amount)||0),0);
+  const fuel=list.filter(e=>isFuelCat(e.category)),fuelAmt=fuel.reduce((a,e)=>a+(Number(e.amount)||0),0);
+  const lit=fuel.reduce((a,e)=>a+(Number(e.liters)||0),0),litAmt=fuel.filter(e=>Number(e.liters)>0).reduce((a,e)=>a+(Number(e.amount)||0),0);
+  $("fuelKpi").innerHTML=[["Toplam Masraf",money(tot)],["Yakıt",money(fuelAmt)],["Toplam Litre",lit?fnum(lit)+" L":"-"],["Ort. Litre Fiyatı",lit?money(litAmt/lit):"-"]]
+    .map(([k,v])=>`<div class="rp-kpi"><small>${k}</small><b>${v}</b></div>`).join("");
+  const byCat=new Map();list.forEach(e=>{const k=e.category||"Diğer Gider";byCat.set(k,(byCat.get(k)||0)+(Number(e.amount)||0));});
+  const mx=Math.max(1,...byCat.values());
+  $("fuelCats").innerHTML=byCat.size?[...byCat].sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><div class="flex justify-between text-xs text-slate-300 mb-1"><span>${safe(k)}</span><b>${money(v)}</b></div><div style="height:8px;border-radius:99px;background:#0e1623"><div style="height:8px;border-radius:99px;width:${v/mx*100}%;background:linear-gradient(90deg,var(--accent),var(--accent-bright))"></div></div></div>`).join(""):'<p class="text-xs text-slate-400">Bu dönemde masraf kaydı yok.</p>';
+  const vm=new Map();list.forEach(e=>{const k=normPlate(e.plate)||"-";if(!vm.has(k))vm.set(k,[]);vm.get(k).push(e);});
+  $("fuelVeh").innerHTML='<div class="rp-row v h" style="min-width:420px"><span>Araç</span><span>Yakıt</span><span>Litre</span><span>Diğer</span><span>Toplam</span></div>'+
+    ([...vm].map(([k,a])=>{const f=a.filter(e=>isFuelCat(e.category)),fa=f.reduce((x,e)=>x+(Number(e.amount)||0),0),t=a.reduce((x,e)=>x+(Number(e.amount)||0),0),l=f.reduce((x,e)=>x+(Number(e.liters)||0),0),c=fuelConsumption(a);
+      return {k,t,h:`<div class="rp-row v" style="min-width:420px"><span>${safe(k)}${c?`<small style="display:block;color:#64748b">${fnum(c)} L/100km</small>`:""}</span><span>${moneyShort(fa)}</span><span>${l?fnum(l):"-"}</span><span>${moneyShort(t-fa)}</span><span>${moneyShort(t)}</span></div>`};})
+      .sort((a,b)=>b.t-a.t).map(x=>x.h).join("")||'<div class="rp-row v"><span>Kayıt yok</span></div>');
+  const dm=new Map();list.forEach(e=>{const k=e.driverName||"Belirtilmemiş";const o=dm.get(k)||{n:0,f:0,t:0};o.n++;o.t+=Number(e.amount)||0;if(isFuelCat(e.category))o.f+=Number(e.amount)||0;dm.set(k,o);});
+  $("fuelDrv").innerHTML='<div class="rp-row v h" style="grid-template-columns:1.4fr .5fr .9fr .9fr"><span>Şoför</span><span>Kayıt</span><span>Yakıt</span><span>Toplam</span></div>'+
+    ([...dm].sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>`<div class="rp-row v" style="grid-template-columns:1.4fr .5fr .9fr .9fr"><span>${safe(k)}</span><span>${o.n}</span><span>${moneyShort(o.f)}</span><span>${moneyShort(o.t)}</span></div>`).join("")||'<div class="rp-row v"><span>Kayıt yok</span></div>');
+  $("fuelList").innerHTML=list.length?list.slice(0,100).map(e=>`<div class="app-subcard p-3 flex flex-wrap items-center justify-between gap-2"><div class="min-w-0">
+    <div class="text-sm font-bold text-white">${safe(normPlate(e.plate)||"-")} • ${safe(e.category||"Gider")}</div>
+    <div class="text-[11px] text-slate-400">${safe(rpDay(e.date).split("-").reverse().join("."))} • ${safe(e.driverName||"-")}${Number(e.liters)>0?" • "+fnum(e.liters)+" L":""}${Number(e.km)>0?" • "+safe(String(e.km))+" km":""}${e.invoiceNo?" • Fiş: "+safe(e.invoiceNo):""}</div></div>
+    <div class="flex items-center gap-3"><b class="text-rose-300 text-sm">${money(e.amount)}</b><button type="button" class="btn-soft-red" onclick="deleteFinance('${safe(e.id)}')">Sil</button></div></div>`).join(""):'<p class="text-xs text-slate-400">Bu filtrede kayıt yok.</p>';
+}
+
+/* ===== YÖNETİCİ SOL MENÜ ===== */
+const svgi=d=>`<svg class="pn-ico" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const AN_ITEMS=[
+  ["lbl","Genel"],
+  ["home","Ana Sayfa","M3 11l9-8 9 8M5 10v10h14V10"],
+  ["jobs","İşler","M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01","jobs"],
+  ["pay","Ödeme Takibi","M3 7h18v12H3zM3 11h18M7 15h3","pay"],
+  ["lbl","Operasyon"],
+  ["drivers","Şoförler","M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0","drivers"],
+  ["map","Canlı Harita","M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zM12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"],
+  ["vehicles","Araçlar & Muayene","M1 6h13v10H1zM14 10h5l3 3v3h-8M6 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z","vehicles"],
+  ["fuel","Yakıt & Masraflar","M4 21V6a2 2 0 012-2h6a2 2 0 012 2v15M4 21h10M8 9h2M14 10h2a2 2 0 012 2v4a1.5 1.5 0 003 0V8l-3-3"],
+  ["lbl","Kayıtlar"],
+  ["clients","Müşteriler (Cari)","M4 5a2 2 0 012-2h13v18H6a2 2 0 01-2-2zM8 7h7"],
+  ["staff","Personel","M9 11a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M17 11a3 3 0 100-6M21 20a6 6 0 00-4-5.6"],
+  ["finance","Finans & Raporlar","M4 20V10M10 20V4M16 20v-8M22 20H2"],
+  ["lbl","Hesap"],
+  ["settings","Ayarlar & Abonelik","M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"],
+];
+const PAGE_RULES=[["Araç Bilgileri & Muayene","vehicles"],["Canlı GPS","map"],["Şoför Üyelikleri","drivers"],["Yeni Görevlendirme","jobs"],["Saha Kayıtları","jobs"],["Müşteri & Firma Defteri","clients"],["Şirket Araçları","staff"],["Gelir / Gider","finance"]];
+let adminNavOn=false,adminPage="home";
+(function adminNavInit(){
+  const dash=$("adminDashboard");
+  const kids=[...dash.children];
+  kids.forEach(el=>{
+    let pg="home";const tx=el.textContent||"";
+    if(el.id==="reportsCard")pg="finance";
+    else{const r=PAGE_RULES.find(([k])=>tx.includes(k));if(r)pg=r[1];}
+    el.dataset.apage=pg;
+  });
+  // Panel kartındaki abonelik bloğunu Ayarlar sayfasına taşı
+  const panel=kids.find(el=>el.querySelector("#pendingDriversTopCard"));
+  const sub=panel&&panel.lastElementChild;
+  if(sub&&(sub.textContent||"").includes("Abonelik")){
+    const w=document.createElement("div");w.className="app-card p-4 space-y-4";w.dataset.apage="settings";w.appendChild(sub);dash.appendChild(w);
+  }
+  const mk=(id,pg,html)=>{const d=document.createElement("div");d.id=id;d.className="space-y-4";d.dataset.apage=pg;d.innerHTML=html;dash.appendChild(d);return d;};
+  mk("homeWidgets","home","");
+  mk("payPage","pay","");
+  mk("fuelPage","fuel","");
+  initFuelPage();
+  const nc=document.createElement("div");nc.id="notifCard";nc.className="app-card p-5 space-y-4";nc.dataset.apage="settings";
+  nc.innerHTML=`<div><span class="text-[11px] font-extrabold text-cyan-400 uppercase tracking-wider">Bildirimler</span>
+    <h3 class="text-lg font-extrabold text-white mt-0.5">İş ve Başvuru Bildirimleri</h3>
+    <p class="text-xs text-slate-400 mt-1">Yeni iş veya şoför başvurusu geldiğinde bilgisayarda ve telefonda bildirim alın.</p></div>
+    <div class="nt-row"><div><b>Cihaz bildirimleri</b><small>Durum: <span id="ntSysState">-</span></small></div><button type="button" id="ntSysBtn" class="btn-mini">Aç</button></div>
+    <label class="nt-row"><div><b>Sesli uyarı</b><small>Yeni kayıt geldiğinde kısa ses çalar.</small></div><input id="ntSound" type="checkbox"></label>
+    <label class="nt-row"><div><b>Alarm modu</b><small>Siz "Sustur"a basana kadar (en fazla 2 dakika) çalar ve bildirim ekranda kalır.</small></div><input id="ntAlarm" type="checkbox"></label>
+    <div class="flex flex-wrap gap-2"><button type="button" id="ntTest" class="btn-soft-green">Test Bildirimi Gönder</button></div>
+    <p class="text-[11px] text-slate-500">Bildirimler uygulama veya sekme açıkken, arka planda da gelir. Telefonda en iyi sonuç için uygulamayı ana ekrana ekleyin ve açık tutun.</p>`;
+  dash.appendChild(nc);
+  $("ntSysBtn").onclick=enableSystemNotifications;
+  $("ntSound").onchange=e=>{const p=notifPrefs();p.sound=e.target.checked;saveNotifPrefs(p);unlockNotificationSound();};
+  $("ntAlarm").onchange=e=>{const p=notifPrefs();p.alarm=e.target.checked;saveNotifPrefs(p);unlockNotificationSound();};
+  $("ntTest").onclick=()=>{unlockNotificationSound();alertEvent("🔔 Test bildirimi","Bildirimler çalışıyor.","test");notify("Test bildirimi gönderildi.");};
+  // Menü
+  const nav=document.createElement("aside");nav.id="adminNav";nav.setAttribute("aria-label","Yönetici menüsü");
+  nav.innerHTML=`<div class="pn-brand"><div class="pn-logo">AO</div><div><b id="anTitle">YÖNETİM PANELİ</b><small>İŞLETME YÖNETİCİSİ</small></div></div>`+
+    AN_ITEMS.map(it=>it[0]==="lbl"?`<div class="an-label">${it[1]}</div>`:`<button type="button" data-ap="${it[0]}">${svgi(it[2])}<span>${it[1]}</span>${it[3]?`<span class="an-badge" data-bd="${it[3]}"></span>`:""}</button>`).join("")+
+    `<button type="button" id="anLogout" style="margin-top:auto">${svgi("M9 4H5v16h4M16 8l4 4-4 4M20 12H9")}<span>Çıkış</span></button>`;
+  document.body.appendChild(nav);
+  const tg=document.createElement("button");tg.id="anToggle";tg.type="button";tg.setAttribute("aria-label","Menüyü aç");tg.innerHTML=svgi("M4 7h16M4 12h16M4 17h16");document.body.appendChild(tg);
+  const sc=document.createElement("div");sc.id="anScrim";document.body.appendChild(sc);
+  const ab=document.createElement("div");ab.id="alarmBar";ab.innerHTML=`<span>🔔</span><span id="alarmMsg"></span><button type="button" id="alarmStop">Sustur</button>`;document.body.appendChild(ab);
+  $("alarmStop").onclick=stopAlarm;
+  const close=()=>{nav.classList.remove("open");sc.classList.remove("show");};
+  tg.onclick=()=>{nav.classList.add("open");sc.classList.add("show");};sc.onclick=close;
+  nav.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{showAdminPage(b.dataset.ap);close();});
+  $("anLogout").onclick=()=>{close();$("adminLogout").click();};
+  // Sürücü bildirimleri sekmesine bildirim düğmesi
+  const dl=$("driverNotificationsList");
+  if(dl){const b=document.createElement("button");b.id="drvNotifBtn";b.type="button";b.className="btn-mini";b.style.marginBottom="10px";b.onclick=enableSystemNotifications;dl.before(b);}
+  refreshNotifUi();
+})();
+function showAdminPage(pg){
+  adminPage=pg;
+  document.querySelectorAll("#adminDashboard [data-apage]").forEach(el=>el.classList.toggle("apage-on",el.dataset.apage===pg));
+  document.querySelectorAll("#adminNav [data-ap]").forEach(b=>b.classList.toggle("active",b.dataset.ap===pg));
+  try{renderHome();renderPayPage();renderFuelPage();}catch(e){}
+  if(pg==="map")setTimeout(()=>{try{if(typeof vehicleMap!=="undefined"&&vehicleMap)vehicleMap.invalidateSize();}catch(e){}},120);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function adminNavSync(){
+  const want=adminUnlocked&&!superAdminUnlocked;
+  if(want&&!adminNavOn){adminNavOn=true;document.body.classList.add("adminnav");showAdminPage("home");$("anTitle").textContent=(getCompany(activeCompanyId)||{}).name||"YÖNETİM PANELİ";}
+  else if(!want&&adminNavOn){adminNavOn=false;document.body.classList.remove("adminnav");stopAlarm();}
+}
+function updateAdminNavBadges(){
+  const cid=normCode(activeCompanyId),mine=x=>normCode(x.companyId||"AYKUT101")===cid;
+  const set=(k,n)=>{const e=document.querySelector(`#adminNav [data-bd="${k}"]`);if(e)e.textContent=n>0?String(n):"";};
+  set("jobs",data.trips.filter(t=>mine(t)&&t.approvalStatus==="pending").length);
+  set("pay",data.trips.filter(t=>mine(t)&&t.payType==="insurance"&&t.payStatus!=="paid").length);
+  set("drivers",data.drivers.filter(d=>mine(d)&&d.status==="pending").length);
+  set("vehicles",parseInt(($("inspectionAlertBadge")||{}).textContent.replace(/\D/g,""))||0);
+}
+
+/* ===== ANA SAYFA & ÖDEME TAKİBİ SAYFALARI ===== */
+const tripTs=t=>Number(t.createdAt)||Number(String(t.id||"").replace(/\D/g,""))||0;
+function myTrips(){const cid=normCode(activeCompanyId);return data.trips.filter(t=>normCode(t.companyId||"AYKUT101")===cid).sort((a,b)=>tripTs(b)-tripTs(a));}
+function tripRowHtml(t,btns){
+  return `<div class="app-subcard p-3 flex flex-wrap items-center justify-between gap-2"><div class="min-w-0">
+    <div class="text-sm font-bold text-white">${safe(t.vehicleInfo||t.jobType||"Çekici İşi")} ${t.vehiclePlate?"("+safe(t.vehiclePlate)+")":""}</div>
+    <div class="text-xs text-slate-300">${safe(t.pickup)} → ${safe(t.dropoff)}</div>
+    <div class="text-[11px] text-slate-400">${safe(t.driverName)} • ${safe(tripDay(t))} • <b class="text-emerald-400">${moneyShort(t.fee)}</b></div>
+    <div class="mt-1">${payBadge(t)}</div></div><div class="flex gap-2">${btns||""}</div></div>`;
+}
+const kpiHtml=a=>`<div class="rp-kpis">${a.map(([k,v,w])=>`<div class="rp-kpi"><small>${k}</small><b${w?' style="color:#fcd34d"':""}>${v}</b></div>`).join("")}</div>`;
+const sumFee=a=>a.reduce((x,t)=>x+(Number(t.fee)||0),0);
+function renderHome(){
+  const box=$("homeWidgets");if(!box||!adminUnlocked)return;
+  const all=myTrips(),today=rpYmd(new Date());
+  const valid=all.filter(t=>t.approvalStatus!=="pending"&&t.approvalStatus!=="rejected");
+  const td=valid.filter(t=>tripDay(t)===today),pend=all.filter(t=>t.approvalStatus==="pending");
+  const due=valid.filter(t=>t.payType==="insurance"&&t.payStatus!=="paid");
+  const sec=(t,h)=>`<div class="app-card p-5 space-y-3"><h3 class="text-base font-extrabold text-white">${t}</h3>${h}</div>`;
+  const empty=m=>`<p class="text-xs text-slate-400">${m}</p>`;
+  box.innerHTML=kpiHtml([["Bugünkü İş",td.length],["Bugünkü Ciro",money(sumFee(td))],["Onay Bekleyen İş",pend.length,pend.length>0],["Sigortadan Bekleyen",money(sumFee(due)),due.length>0]])+
+    sec("Onay Bekleyen İşler",pend.length?pend.slice(0,5).map(t=>tripRowHtml(t,`<button type="button" class="btn-soft-green" onclick="approveTrip('${safe(t.id)}')">İşi Onayla</button>`)).join(""):empty("Onay bekleyen iş yok."))+
+    sec("Tahsilat Bekleyen Sigorta İşleri",due.length?due.slice(0,5).map(t=>tripRowHtml(t,`<button type="button" class="btn-soft-green" onclick="markTripPaid('${safe(t.id)}',true)">Tahsil Edildi</button>`)).join("")+(due.length>5?`<button type="button" class="btn-mini" onclick="showAdminPage('pay')">Tümünü gör (${due.length})</button>`:""):empty("Bekleyen sigorta alacağı yok."))+
+    sec("Son İşler",all.length?all.slice(0,6).map(t=>tripRowHtml(t,"")).join("")+`<button type="button" class="btn-mini" onclick="showAdminPage('jobs')">Tüm işleri gör</button>`:empty("Henüz iş kaydı yok."));
+}
+let payMode="due";
+function renderPayPage(){
+  const box=$("payPage");if(!box||!adminUnlocked)return;
+  const all=myTrips().filter(t=>t.approvalStatus!=="pending"&&t.approvalStatus!=="rejected");
+  const ins=all.filter(t=>t.payType==="insurance"),due=ins.filter(t=>t.payStatus!=="paid"),paid=ins.filter(t=>t.payStatus==="paid");
+  const cash=all.filter(t=>t.payType!=="insurance");
+  const by=new Map();due.forEach(t=>{const k=t.insurer||"Belirtilmedi";const o=by.get(k)||{n:0,s:0};o.n++;o.s+=Number(t.fee)||0;by.set(k,o);});
+  const list=payMode==="due"?due:payMode==="paid"?paid:payMode==="cash"?cash:all;
+  const chip=(k,l)=>`<button type="button" data-pm="${k}" class="btn-mini ${payMode===k?"active-filter":""}">${l}</button>`;
+  box.innerHTML=`<div class="app-card p-5 space-y-4"><div><span class="text-[11px] font-extrabold text-cyan-400 uppercase tracking-wider">Ödeme Takibi</span>
+    <h3 class="text-lg font-extrabold text-white mt-0.5">Tahsilat Durumu</h3></div>
+    ${kpiHtml([["Sigortadan Bekleyen",money(sumFee(due)),due.length>0],["Sigortadan Alınan",money(sumFee(paid))],["Nakit / Şahıs",money(sumFee(cash))],["Sigortalı İş",ins.length]])}
+    ${by.size?`<div><h4 class="font-bold text-sm text-white mb-2">Sigorta Şirketi Bazlı Bekleyen</h4><div class="app-subcard overflow-hidden">${[...by].sort((a,b)=>b[1].s-a[1].s).map(([k,o])=>`<div class="rp-row"><span>${safe(k)}</span><span>${o.n} iş</span><span>${money(o.s)}</span></div>`).join("")}</div></div>`:""}
+    <div class="flex flex-wrap gap-2">${chip("due","Alınmadı")}${chip("paid","Alındı")}${chip("cash","Nakit / Şahıs")}${chip("all","Tümü")}</div>
+    <div class="space-y-2">${list.length?list.slice(0,60).map(t=>tripRowHtml(t,
+      (t.payType==="insurance"&&t.payStatus!=="paid"?`<button type="button" class="btn-soft-green" onclick="markTripPaid('${safe(t.id)}',true)">Tahsil Edildi</button>`:"")+
+      (t.payType==="insurance"&&t.payStatus==="paid"?`<button type="button" class="btn-mini" onclick="markTripPaid('${safe(t.id)}',false)">Alınmadı Yap</button>`:"")+
+      `<button type="button" class="btn-mini" onclick="editTripPayment('${safe(t.id)}')">Düzenle</button>`)).join(""):'<p class="text-xs text-slate-400">Bu filtrede kayıt yok.</p>'}</div></div>`;
+  box.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{payMode=b.dataset.pm;renderPayPage();});
+}
+
 function portalSync(){
   const B=document.body;
   if(B.classList.contains("admin-only")){
@@ -3615,7 +3986,7 @@ function portalSync(){
   }
 }
 setTimeout(portalSync,0);
-setInterval(portalSync,400);
+setInterval(()=>{portalSync();adminNavSync();},400);
 
 $("adminStatusCheckForm").onsubmit=async e=>{
   e.preventDefault();
@@ -4423,6 +4794,7 @@ function renderAdmin(){
 
   if(!adminUnlocked)return;
   try{renderReports()}catch(e){console.warn("rapor:",e)}
+  try{renderHome();renderPayPage();renderFuelPage();updateAdminNavBadges();}catch(e){console.warn("panel:",e)}
   $("superAdminDashboard").classList.add("hidden");
   $("adminLoginBox").classList.add("hidden");
   $("adminDashboard").classList.remove("hidden");
