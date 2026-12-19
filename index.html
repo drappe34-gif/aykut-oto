@@ -2934,6 +2934,7 @@ $("tripForm").onsubmit=async e=>{
     };
 
     await cloudSave("trips",[trip,...data.trips]);
+    pushNotify("trip",trip.id);
     e.target.reset();
     selectedPhotos=[];
     $("photoPreviews").innerHTML="";
@@ -3684,11 +3685,13 @@ async function enableSystemNotifications(){
   const p=notifPrefs();p.sys=r==="granted";saveNotifPrefs(p);
   unlockNotificationSound();
   refreshNotifUi();
-  notify(r==="granted"?"Cihaz bildirimleri açıldı.":"Bildirim izni verilmedi.");
+  let pushOk=false;
+  if(r==="granted"){try{pushOk=await subscribePush();}catch(e){console.warn("push:",e.message);}}
+  notify(r!=="granted"?"Bildirim izni verilmedi.":pushOk?"Bildirimler açıldı. Uygulama kapalıyken de gelecek.":"Cihaz bildirimleri açıldı (yalnızca uygulama açıkken).");
 }
 function refreshNotifUi(){
   const p=notifPrefs(),perm=("Notification" in window)?Notification.permission:"unsupported";
-  const st=$("ntSysState");if(st)st.textContent=perm==="granted"&&p.sys?"Açık":perm==="denied"?"Tarayıcıda engelli":perm==="unsupported"?"Desteklenmiyor":"Kapalı";
+  const st=$("ntSysState");if(st)st.textContent=perm==="granted"&&p.sys?(p.push?"Açık (uygulama kapalıyken de)":"Açık (yalnızca uygulama açıkken)"):perm==="denied"?"Tarayıcıda engelli":perm==="unsupported"?"Desteklenmiyor":"Kapalı";
   if($("ntSound"))$("ntSound").checked=p.sound!==false;
   if($("ntAlarm"))$("ntAlarm").checked=!!p.alarm;
   const b=$("drvNotifBtn");if(b)b.textContent=perm==="granted"&&p.sys?"Cihaz bildirimleri açık ✓":"Cihaz bildirimlerini aç";
@@ -3970,6 +3973,48 @@ function renderPayPage(){
       `<button type="button" class="btn-mini" onclick="editTripPayment('${safe(t.id)}')">Düzenle</button>`)).join(""):'<p class="text-xs text-slate-400">Bu filtrede kayıt yok.</p>'}</div></div>`;
   box.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{payMode=b.dataset.pm;renderPayPage();});
 }
+
+/* ===== ARKA PLAN BİLDİRİMİ (Web Push) ===== */
+function b64ToU8(b){
+  const p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/"));
+  return Uint8Array.from([...r].map(c=>c.charCodeAt(0)));
+}
+async function subscribePush(){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!getSessionToken())return false;
+  const reg=await navigator.serviceWorker.ready;
+  const kr=await fetch("/api/push?action=key",{cache:"no-store"});
+  const publicKey=(await kr.json()).publicKey;
+  if(!publicKey)return false;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(publicKey)});
+  await apiPost("/api/push",{action:"subscribe",subscription:sub.toJSON()},true);
+  const p=notifPrefs();p.push=true;saveNotifPrefs(p);refreshNotifUi();
+  return true;
+}
+async function pushSync(){
+  if(!("Notification" in window)||Notification.permission!=="granted"||!notifPrefs().sys)return;
+  try{await subscribePush();}catch(e){}
+}
+function pushNotify(kind,id){apiPost("/api/push",{action:"notify",kind,id},true).catch(()=>{});}
+function pushUnsubscribe(tok){
+  try{
+    if(!("serviceWorker" in navigator))return;
+    navigator.serviceWorker.ready.then(reg=>reg.pushManager.getSubscription()).then(sub=>{
+      if(sub)fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({action:"unsubscribe",endpoint:sub.endpoint}),keepalive:true});
+    }).catch(()=>{});
+  }catch(e){}
+}
+const _setSessionToken=setSessionToken;
+setSessionToken=function(t){
+  if(!t){const old=getSessionToken();if(old)pushUnsubscribe(old);}
+  _setSessionToken(t);
+  if(t)setTimeout(pushSync,2000);
+};
+if(getSessionToken())setTimeout(pushSync,3000);
+(function superNotifBtn(){
+  const r=$("superRefreshBtn");if(!r)return;
+  const b=document.createElement("button");b.type="button";b.className="btn-mini";b.textContent="Bildirimleri Aç";b.onclick=enableSystemNotifications;r.before(b);
+})();
 
 function portalSync(){
   const B=document.body;
@@ -4573,6 +4618,7 @@ $("assignJobForm").onsubmit=async e=>{
   };
   await cloudGet("jobs");
   await cloudSave("jobs",[job,...data.jobs]);
+  pushNotify("job",job.id);
   e.target.reset();
   renderAdmin();
   notify(driver.name+" isimli şoföre iş gönderildi.");

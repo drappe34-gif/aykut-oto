@@ -2,6 +2,7 @@
 const crypto = require("crypto");
 const L = require("./_lib");
 const { DRIVER_LIMIT } = require("./_plans");
+const P = require("./_push");
 
 const phoneN = (p) => { let d = String(p || "").replace(/\D+/g, ""); if (d.startsWith("90") && d.length === 12) d = d.slice(2); if (d.startsWith("0") && d.length === 11) d = d.slice(1); return d; };
 const fp = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9ğüşöçı]/gi, "").trim();
@@ -43,6 +44,7 @@ async function registerDriver(b) {
     cur[id] = { id, companyId, name, phone, plate, licenseInfo, gmail, passHash: L.hashPw(password), status: "pending", createdAt: Date.now() };
     return cur;
   });
+  await P.notifyAdmins(companyId, { title: "👤 Yeni şoför başvurusu", body: `${name} (${plate || "-"}) onay bekliyor.`, tag: "drv_" + id, url: "./" });
   return { ok: true, companyId, gmail };
 }
 
@@ -66,6 +68,7 @@ async function registerCompany(b) {
     cur[code] = { id: code, name, taxNo, city, phone, email, adminPassHash: L.hashPw(pw), approvalStatus: "pending", suspended: false, plan: "demo", demoUsed: false, trialEndsAt: 0, createdAt: Date.now() };
     return cur;
   });
+  await P.notifySupers({ title: "🏢 Yeni işletme başvurusu", body: `${name} (${code})`, tag: "app_" + code, url: "./" });
   return { ok: true, code, email };
 }
 

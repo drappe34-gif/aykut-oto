@@ -1,4 +1,4 @@
-const CACHE = "aykut-cekici-v15";
+const CACHE = "aykut-cekici-v16";
 const SHELL = ["./","./index.html","./manifest.json","./icons/icon-192.png","./icons/icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -37,8 +37,12 @@ self.addEventListener("notificationclick", e => {
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data.json(); } catch (x) { d = { title: "Aykut Oto Çekici", body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Aykut Oto Çekici", {
-    body: d.body || "", tag: d.tag || "aykut", icon: "icons/icon-192.png", badge: "icons/icon-192.png",
-    vibrate: [300, 120, 300, 120, 500], requireInteraction: true, renotify: true, data: { url: d.url || "./" }
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    // Uygulama önde ve odakta ise uygulama içi uyarı zaten çalışır
+    if (list.some(c => c.visibilityState === "visible" && c.focused)) return;
+    return self.registration.showNotification(d.title || "Aykut Oto Çekici", {
+      body: d.body || "", tag: d.tag || "aykut", icon: "icons/icon-192.png", badge: "icons/icon-192.png",
+      vibrate: [300, 120, 300, 120, 500], requireInteraction: true, renotify: true, data: { url: d.url || "./" }
+    });
   }));
 });
