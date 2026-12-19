@@ -1,4 +1,4 @@
-const CACHE = "aykut-cekici-v16";
+const CACHE = "aykut-cekici-v18";
 const SHELL = ["./","./index.html","./manifest.json","./icons/icon-192.png","./icons/icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -15,6 +15,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.hostname.includes("firebaseio.com")) return; // canlı veri her zaman ağdan
+  if (url.pathname.startsWith("/api/")) return; // sunucu cevapları (kişisel veri) asla önbelleğe alınmaz
   e.respondWith(
     fetch(req).then(res => {
       if (res && (res.ok || res.type === "opaque")) {
@@ -39,6 +40,7 @@ self.addEventListener("push", e => {
   try { d = e.data.json(); } catch (x) { d = { title: "Aykut Oto Çekici", body: e.data ? e.data.text() : "" }; }
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
     // Uygulama önde ve odakta ise uygulama içi uyarı zaten çalışır
+    list.forEach(c => c.postMessage({ type: "push", tag: d.tag }));
     if (list.some(c => c.visibilityState === "visible" && c.focused)) return;
     return self.registration.showNotification(d.title || "Aykut Oto Çekici", {
       body: d.body || "", tag: d.tag || "aykut", icon: "icons/icon-192.png", badge: "icons/icon-192.png",
