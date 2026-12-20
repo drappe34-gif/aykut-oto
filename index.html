@@ -3931,7 +3931,7 @@ let adminNavOn=false,adminPage="home";
     <div class="nt-row"><div><b>Cihaz bildirimleri</b><small>Durum: <span id="ntSysState">-</span></small></div><button type="button" id="ntSysBtn" class="btn-mini">Aç</button></div>
     <label class="nt-row"><div><b>Sesli uyarı</b><small>Yeni kayıt geldiğinde kısa ses çalar.</small></div><input id="ntSound" type="checkbox"></label>
     <label class="nt-row"><div><b>Alarm modu</b><small>Siz "Sustur"a basana kadar (en fazla 2 dakika) çalar ve bildirim ekranda kalır.</small></div><input id="ntAlarm" type="checkbox"></label>
-    <div class="flex flex-wrap gap-2"><button type="button" id="ntTest" class="btn-soft-green">Test Bildirimi Gönder</button></div>
+    <div class="flex flex-wrap gap-2"><button type="button" id="ntTest" class="btn-soft-green">Test Bildirimi Gönder</button><button type="button" id="ntSrv" class="btn-mini">Sunucudan Test (uygulama kapalıyken gelen)</button></div>
     <p class="text-[11px] text-slate-500">Bildirimler uygulama veya sekme açıkken, arka planda da gelir. Telefonda en iyi sonuç için uygulamayı ana ekrana ekleyin ve açık tutun.</p>`;
   dash.appendChild(nc);
   const lc=document.createElement("div");lc.id="callLinkCard";lc.className="app-card p-5 space-y-3";lc.dataset.apage="settings";
@@ -3952,6 +3952,15 @@ let adminNavOn=false,adminPage="home";
   $("ntSysBtn").onclick=enableSystemNotifications;
   $("ntSound").onchange=e=>{const p=notifPrefs();p.sound=e.target.checked;saveNotifPrefs(p);unlockNotificationSound();};
   $("ntAlarm").onchange=e=>{const p=notifPrefs();p.alarm=e.target.checked;saveNotifPrefs(p);unlockNotificationSound();};
+  $("ntSrv").onclick=async()=>{
+    try{
+      unlockNotificationSound();
+      if(!(await subscribePush()))return notify("Bildirim izni veya abonelik yok. Önce 'Aç' düğmesine basın.");
+      const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      const j=await apiPost("/api/push",{action:"test",endpoint:sub.endpoint},true);
+      notify(j.ok?`Sunucu bildirimi gönderildi (${j.ms} ms). Birkaç saniye içinde gelmeli.`:`Gönderilemedi (kod ${j.statusCode||"-"}): ${j.error||""}`);
+    }catch(e){notify("Test başarısız: "+e.message);}
+  };
   $("ntTest").onclick=()=>{unlockNotificationSound();alertEvent("🔔 Test bildirimi","Bildirimler çalışıyor.","test");notify("Test bildirimi gönderildi.");};
   // Menü
   const nav=document.createElement("aside");nav.id="adminNav";nav.setAttribute("aria-label","Yönetici menüsü");
@@ -4146,12 +4155,24 @@ function callLink(){return location.origin+location.pathname+"?cagir="+encodeURI
 
 /* ===== ÇEKİCİ TALEPLERİ (yönetici) ===== */
 let reqList=[],reqSeen=null,reqMode="new";
+let reqDirect=null,reqApiAt=0;
+async function fetchRequests(){
+  const tok=await getDbAuth(),cl=fbClaims();
+  if(reqDirect!==false&&tok&&cl.r==="company"){
+    try{
+      const r=await fetch(`${DB}/aykut_requests/${encodeURIComponent(normCode(cl.c))}.json?auth=${encodeURIComponent(tok)}`,{cache:"no-store"});
+      if(r.ok){reqDirect=true;return Object.values(await r.json()||{}).sort((a,b)=>b.createdAt-a.createdAt);}
+      reqDirect=false;
+    }catch(e){return null;}
+  }
+  reqApiAt=Date.now();
+  const r=await fetch("/api/requests?action=list",{headers:{Authorization:"Bearer "+getSessionToken()},cache:"no-store"});
+  return r.ok?((await r.json()).list||[]):null;
+}
 async function loadRequests(){
   if(!adminUnlocked||!getSessionToken())return;
   try{
-    const r=await fetch("/api/requests?action=list",{headers:{Authorization:"Bearer "+getSessionToken()},cache:"no-store"});
-    if(!r.ok)return;
-    const list=(await r.json()).list||[];
+    const list=await fetchRequests();if(!list)return;
     if(reqSeen===null)reqSeen=new Set(list.map(x=>x.id));
     else list.filter(x=>x.status==="new"&&!reqSeen.has(x.id)).forEach(x=>{
       reqSeen.add(x.id);alertEvent("🚨 Yeni çekici talebi",`${x.name}: ${x.address||"Konum paylaşıldı"} • ${x.issue}`,"req_"+x.id);
@@ -4159,8 +4180,14 @@ async function loadRequests(){
     reqList=list;renderReqPage();updateAdminNavBadges();
   }catch(e){}
 }
-setInterval(()=>{if(adminNavOn&&!document.hidden)loadRequests();},30000);
-if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="push"&&adminUnlocked)loadRequests();});
+setInterval(()=>{
+  if(!adminNavOn||document.hidden)return;
+  if(reqDirect===false&&Date.now()-reqApiAt<30000)return; // kurallar yayınlanana kadar sunucu üzerinden seyrek
+  loadRequests();
+},3000);
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{
+  if(e.data&&e.data.type==="push"){proxyPollAt=0;syncLiveChanges(false);if(adminUnlocked)loadRequests();}
+});
 async function reqUpdate(id,status,extra){
   try{await apiPost("/api/requests",{action:"update",id,status,...(extra||{})},true);await loadRequests();}
   catch(e){notify("Güncellenemedi: "+e.message);}

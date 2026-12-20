@@ -1,4 +1,4 @@
-const CACHE = "aykut-cekici-v19";
+const CACHE = "aykut-cekici-v20";
 const SHELL = ["./","./index.html","./manifest.json","./icons/icon-192.png","./icons/icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -41,7 +41,7 @@ self.addEventListener("push", e => {
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
     // Uygulama önde ve odakta ise uygulama içi uyarı zaten çalışır
     list.forEach(c => c.postMessage({ type: "push", tag: d.tag }));
-    if (list.some(c => c.visibilityState === "visible" && c.focused)) return;
+    if (d.tag !== "test" && list.some(c => c.visibilityState === "visible" && c.focused)) return;
     return self.registration.showNotification(d.title || "Aykut Oto Çekici", {
       body: d.body || "", tag: d.tag || "aykut", icon: "icons/icon-192.png", badge: "icons/icon-192.png",
       vibrate: [300, 120, 300, 120, 500], requireInteraction: true, renotify: true, data: { url: d.url || "./" }

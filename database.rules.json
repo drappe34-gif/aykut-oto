@@ -109,6 +109,12 @@
           ".write": "auth != null && (auth.token.r === 'super' || (auth.token.c === $cid && (auth.token.r === 'company' || auth.token.d === $did)))"
         }
       }
+    },
+    "aykut_requests": {
+      ".read": "auth != null && auth.token.r === 'super'",
+      "$cid": {
+        ".read": "auth != null && auth.token.c === $cid && auth.token.r === 'company'"
+      }
     }
   }
 }
