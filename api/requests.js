@@ -31,31 +31,56 @@ async function rate(key, max, windowMs) {
   return ok;
 }
 
-async function create(b, req) {
-  if (b.hp) return { ok: true, id: "x" }; // bot tuzağı: sessizce yut
-  const cid = L.normCode(b.companyId);
+const SOURCES = ["web", "phone", "whatsapp", "other"];
+
+// Ortak doğrulama ve kayıt oluşturma
+function buildRec(b, cid, source, addrMin) {
   const name = txt(b.name, 60), phone = phoneN(b.phone), address = txt(b.address, 200);
-  const lat = Number(b.lat), lng = Number(b.lng), hasLoc = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
-  if (name.length < 2) fail("Lütfen adınızı ve soyadınızı yazın.");
+  const lat = Number(b.lat), lng = Number(b.lng), hasLoc = b.lat !== "" && b.lng !== "" && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
+  if (name.length < 2) fail("Lütfen adı ve soyadı yazın.");
   if (phone.length < 10 || phone.length > 11) fail("Lütfen geçerli bir telefon numarası girin.");
-  if (!hasLoc && address.length < 5) fail("Lütfen konumunuzu paylaşın veya adres / tarif yazın.");
-  const comp = Object.values(await L.io.read("companies")).find((c) => L.normCode(c.id) === cid);
-  if (!comp || !approved(comp) || !activeNow(comp)) fail("Bu işletme şu anda talep kabul etmiyor.");
-  const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "0";
-  const ipk = "ip_" + crypto.createHash("sha256").update(ip).digest("hex").slice(0, 16);
-  if (!(await rate(ipk, 6, 3600e3)) || !(await rate("ph_" + phone, 3, 86400e3))) fail("Çok fazla talep gönderdiniz. Lütfen biraz sonra tekrar deneyin veya işletmeyi arayın.");
+  if (!hasLoc && address.length < addrMin) fail(addrMin > 3 ? "Lütfen konumunuzu paylaşın veya adres / tarif yazın." : "Lütfen adres veya tarif yazın.");
   const id = "r" + Date.now().toString(36) + crypto.randomBytes(6).toString("hex");
   const rec = {
     id, companyId: cid, name, phone, plate: txt(b.plate, 15), vehicle: txt(b.vehicle, 60),
     issue: ISSUES.includes(b.issue) ? b.issue : "Diğer", address, dest: txt(b.dest, 150), note: txt(b.note, 300),
     payType: b.payType === "insurance" ? "insurance" : "cash", insurer: b.payType === "insurance" ? txt(b.insurer, 60) : "",
-    status: "new", createdAt: Date.now(), updatedAt: Date.now(),
+    source, status: "new", createdAt: Date.now(), updatedAt: Date.now(),
   };
   if (hasLoc) { rec.lat = Math.round(lat * 1e6) / 1e6; rec.lng = Math.round(lng * 1e6) / 1e6; rec.accuracy = Math.min(99999, Math.round(Number(b.accuracy) || 0)); }
-  await L.raw.set("aykut_requests/" + sk(cid) + "/" + id, rec);
-  await L.raw.set("aykut_req_idx/" + id, cid);
-  await P.notifyAdmins(cid, { title: "🚨 Yeni çekici talebi", body: `${name}: ${address || "Konum paylaşıldı"} • ${rec.issue}`, tag: "req_" + id, url: "./" });
-  return { ok: true, id, company: comp.name };
+  return rec;
+}
+async function activeCompany(cid) {
+  const comp = Object.values(await L.io.read("companies")).find((c) => L.normCode(c.id) === cid);
+  if (!comp || !approved(comp) || !activeNow(comp)) fail("Bu işletme şu anda talep kabul etmiyor.");
+  return comp;
+}
+async function store(rec) {
+  await L.raw.set("aykut_requests/" + sk(rec.companyId) + "/" + rec.id, rec);
+  await L.raw.set("aykut_req_idx/" + rec.id, rec.companyId);
+}
+
+// Müşteri (herkese açık)
+async function create(b, req) {
+  if (b.hp) return { ok: true, id: "x" }; // bot tuzağı: sessizce yut
+  const cid = L.normCode(b.companyId);
+  const rec = buildRec(b, cid, "web", 5);
+  const comp = await activeCompany(cid);
+  const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "0";
+  const ipk = "ip_" + crypto.createHash("sha256").update(ip).digest("hex").slice(0, 16);
+  if (!(await rate(ipk, 6, 3600e3)) || !(await rate("ph_" + rec.phone, 3, 86400e3))) fail("Çok fazla talep gönderdiniz. Lütfen biraz sonra tekrar deneyin veya işletmeyi arayın.");
+  await store(rec);
+  await P.notifyAdmins(cid, { title: "🚨 Yeni çekici talebi", body: `${rec.name}: ${rec.address || "Konum paylaşıldı"} • ${rec.issue}`, tag: "req_" + rec.id, url: "./" });
+  return { ok: true, id: rec.id, company: comp.name };
+}
+
+// İşletme yöneticisi: telefon / WhatsApp ile gelen çağrıyı kaydeder
+async function createAdmin(b, role) {
+  const cid = L.normCode(role.c);
+  await activeCompany(cid);
+  const rec = buildRec(b, cid, SOURCES.includes(b.source) && b.source !== "web" ? b.source : "phone", 3);
+  await store(rec);
+  return { ok: true, id: rec.id };
 }
 
 module.exports = async (req, res) => {
@@ -78,6 +103,11 @@ module.exports = async (req, res) => {
     if (req.method !== "POST") return L.send(res, 405, { error: "Yöntem desteklenmiyor." });
     const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
     if (b.action === "create") return L.send(res, 200, await create(b, req));
+    if (b.action === "create-admin") {
+      const role = L.roleFrom(req);
+      if (!role || role.r !== "company") return L.send(res, 401, { error: "Oturum gerekli." });
+      return L.send(res, 200, await createAdmin(b, role));
+    }
     if (b.action === "update") {
       const role = L.roleFrom(req);
       if (!role || role.r !== "company") return L.send(res, 401, { error: "Oturum gerekli." });

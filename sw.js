@@ -1,4 +1,4 @@
-const CACHE = "aykut-cekici-v20";
+const CACHE = "aykut-cekici-v21";
 const SHELL = ["./","./index.html","./manifest.json","./icons/icon-192.png","./icons/icon-512.png"];
 
 self.addEventListener("install", e => {

@@ -28,6 +28,13 @@ module.exports = async (req, res) => {
       });
       return L.send(res, 200, { ok: true });
     }
+    if (b.action === "test") {
+      const sid = P.subId(String(b.endpoint || "")), rec = await L.raw.get("aykut_push_subs/" + P.safeKey(group) + "/" + sid);
+      if (!rec) return L.send(res, 404, { error: "Bu cihaz için bildirim aboneliği bulunamadı. Bildirimleri kapatıp yeniden açın." });
+      const t0 = Date.now();
+      const r = await P.sendOne(group, sid, rec.sub, { title: "🔔 Sunucu test bildirimi", body: "Arka plan bildirimleri çalışıyor.", tag: "test", url: "./" });
+      return L.send(res, 200, { ...r, ms: Date.now() - t0 });
+    }
     if (b.action === "unsubscribe") {
       if (b.endpoint) {
         await L.raw.set("aykut_push_subs/" + P.safeKey(group) + "/" + P.subId(b.endpoint), null);

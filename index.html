@@ -443,7 +443,7 @@ body.portal #homeSection:not(.hidden){display:block}
 .pay-due{color:#fcd34d;background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.35)}
 .pay-na{color:#94a3b8;background:rgba(148,163,184,.1);border-color:rgba(148,163,184,.25)}
 .pay-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,12,.72)}
-.pay-modal>div{width:100%;max-width:420px;background:#0b111a;border:1px solid rgba(148,163,184,.2);border-radius:18px;padding:20px}
+.pay-modal>div{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:#0b111a;border:1px solid rgba(148,163,184,.2);border-radius:18px;padding:20px}
 
 /* ===== YÖNETİCİ SOL MENÜ ===== */
 #adminNav,#anToggle,#anScrim,#alarmBar{display:none}
@@ -4025,7 +4025,7 @@ function renderHome(){
   const due=valid.filter(t=>t.payType==="insurance"&&t.payStatus!=="paid");
   const sec=(t,h)=>`<div class="app-card p-5 space-y-3"><h3 class="text-base font-extrabold text-white">${t}</h3>${h}</div>`;
   const empty=m=>`<p class="text-xs text-slate-400">${m}</p>`;
-  box.innerHTML=kpiHtml([["Bugünkü İş",td.length],["Bugünkü Ciro",money(sumFee(td))],["Onay Bekleyen İş",pend.length,pend.length>0],["Sigortadan Bekleyen",money(sumFee(due)),due.length>0]])+
+  box.innerHTML=`<div><button type="button" class="btn-primary-cyan px-4 py-2.5" onclick="showAdminPage('requests');openReqForm()">+ Telefonla Gelen Talep</button></div>`+kpiHtml([["Bugünkü İş",td.length],["Bugünkü Ciro",money(sumFee(td))],["Onay Bekleyen İş",pend.length,pend.length>0],["Sigortadan Bekleyen",money(sumFee(due)),due.length>0]])+
     sec("Onay Bekleyen İşler",pend.length?pend.slice(0,5).map(t=>tripRowHtml(t,`<button type="button" class="btn-soft-green" onclick="approveTrip('${safe(t.id)}')">İşi Onayla</button>`)).join(""):empty("Onay bekleyen iş yok."))+
     sec("Tahsilat Bekleyen Sigorta İşleri",due.length?due.slice(0,5).map(t=>tripRowHtml(t,`<button type="button" class="btn-soft-green" onclick="markTripPaid('${safe(t.id)}',true)">Tahsil Edildi</button>`)).join("")+(due.length>5?`<button type="button" class="btn-mini" onclick="showAdminPage('pay')">Tümünü gör (${due.length})</button>`:""):empty("Bekleyen sigorta alacağı yok."))+
     sec("Son İşler",all.length?all.slice(0,6).map(t=>tripRowHtml(t,"")).join("")+`<button type="button" class="btn-mini" onclick="showAdminPage('jobs')">Tüm işleri gör</button>`:empty("Henüz iş kaydı yok."));
@@ -4200,9 +4200,11 @@ function renderReqPage(){
   const list=reqMode==="all"?reqList:reqList.filter(x=>x.status===reqMode);
   const chip=(k,l)=>`<button type="button" data-rm="${k}" class="btn-mini ${reqMode===k?"active-filter":""}">${l}</button>`;
   const badge={new:"pay-due",assigned:"pay-ok",completed:"pay-ok",cancelled:"pay-na"},label={new:"Yeni",assigned:"Atandı",completed:"Tamamlandı",cancelled:"İptal"};
-  box.innerHTML=`<div class="app-card p-5 space-y-4"><div><span class="text-[11px] font-extrabold text-cyan-400 uppercase tracking-wider">Çekici Talepleri</span>
+  box.innerHTML=`<div class="app-card p-5 space-y-4"><div class="flex flex-wrap items-start justify-between gap-3"><div><span class="text-[11px] font-extrabold text-cyan-400 uppercase tracking-wider">Çekici Talepleri</span>
     <h3 class="text-lg font-extrabold text-white mt-0.5">Müşteriden Gelen Talepler</h3>
-    <p class="text-xs text-slate-400 mt-1">Müşteri çağrı linkini Ayarlar sayfasından paylaşabilirsiniz.</p></div>
+    <p class="text-xs text-slate-400 mt-1">Web, telefon ve WhatsApp ile gelen tüm talepler burada toplanır.</p></div>
+    <button type="button" id="reqAddBtn" class="btn-primary-cyan px-4 py-2.5">+ Telefonla Gelen Talep</button></div>
+    ${reqKpis()}
     <div class="flex flex-wrap gap-2">${chip("new","Yeni ("+cnt("new")+")")}${chip("assigned","Atanan ("+cnt("assigned")+")")}${chip("completed","Tamamlanan")}${chip("cancelled","İptal")}${chip("all","Tümü")}</div>
     <div class="space-y-3">${list.length?list.map(r=>{
       const maps=r.lat?`https://www.google.com/maps?q=${r.lat},${r.lng}`:"";
@@ -4210,7 +4212,7 @@ function renderReqPage(){
         <div class="flex flex-wrap items-center justify-between gap-2"><div class="text-sm font-extrabold text-white">${safe(r.name)} <span class="text-[11px] font-semibold text-slate-400">• ${safe(reqAgo(r.createdAt))}</span></div><span class="pay-badge ${badge[r.status]||"pay-na"}">${label[r.status]||safe(r.status)}</span></div>
         <div class="text-xs text-slate-200">📍 ${safe(r.address||"Konum paylaşıldı")}${r.accuracy?` <span class="text-slate-500">(±${safe(String(r.accuracy))} m)</span>`:""}</div>
         <div class="text-xs text-slate-300">🚗 ${safe([r.plate,r.vehicle].filter(Boolean).join(" • ")||"Araç bilgisi yok")} • ${safe(r.issue)}${r.dest?" → "+safe(r.dest):""}</div>
-        <div><span class="pay-badge ${r.payType==="insurance"?"pay-due":"pay-ok"}">${r.payType==="insurance"?"Sigorta"+(r.insurer?" – "+safe(r.insurer):""):"Nakit (Şahıs)"}</span></div>
+        <div><span class="pay-badge ${r.payType==="insurance"?"pay-due":"pay-ok"}">${r.payType==="insurance"?"Sigorta"+(r.insurer?" – "+safe(r.insurer):""):"Nakit (Şahıs)"}</span><span class="pay-badge pay-na" style="margin-left:6px">${srcLabel(r.source)}</span></div>
         ${r.note?`<div class="text-[11px] text-slate-400">Not: ${safe(r.note)}</div>`:""}
         ${r.assignedTo?`<div class="text-[11px] text-cyan-300">Atanan şoför: ${safe(r.assignedTo)}</div>`:""}
         <div class="flex flex-wrap gap-2 pt-1"><a class="btn-mini" href="tel:${safe(r.phone)}">📞 Ara</a>${maps?`<a class="btn-mini" href="${safe(maps)}" target="_blank" rel="noopener">🗺 Haritada Aç</a>`:""}
@@ -4218,6 +4220,7 @@ function renderReqPage(){
           ${r.status==="assigned"?`<button type="button" class="btn-soft-green" onclick="reqUpdate('${safe(r.id)}','completed')">Tamamlandı</button><button type="button" class="btn-mini" onclick="reqUpdate('${safe(r.id)}','cancelled')">İptal Et</button>`:""}</div></div>`;
     }).join(""):'<p class="text-xs text-slate-400">Bu filtrede talep yok.</p>'}</div></div>`;
   box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{reqMode=b.dataset.rm;renderReqPage();});
+  $("reqAddBtn").onclick=openReqForm;
 }
 function reqAssign(id){
   const r=reqList.find(x=>x.id===id);if(!r)return;
@@ -4286,6 +4289,54 @@ function printPoster(){
   <div class="st"><div><b>1</b>Konumunuzu paylaşın</div><div><b>2</b>Bilgilerinizi gönderin</div><div><b>3</b>Çekici size ulaşsın</div></div>
   <div class="l">${safe(link)}</div>${phone?`<div class="t">Telefon: ${safe(phone)}</div>`:""}</div></body></html>`);
   w.document.close();w.focus();setTimeout(()=>w.print(),500);
+}
+
+/* ===== TELEFONLA GELEN TALEP (yönetici girişi) ===== */
+const srcLabel=s=>s==="phone"?"📞 Telefon":s==="whatsapp"?"💬 WhatsApp":s==="other"?"Diğer":"🌐 Web";
+function reqKpis(){
+  const d0=rpYmd(new Date()),m0=d0.slice(0,7),day=x=>rpYmd(new Date(x.createdAt));
+  const month=reqList.filter(x=>day(x).slice(0,7)===m0);
+  return kpiHtml([["Bugünkü Talep",reqList.filter(x=>day(x)===d0).length],["Bu Ay Talep",month.length],["Web (Bu Ay)",month.filter(x=>(x.source||"web")==="web").length],["Telefon / WhatsApp (Bu Ay)",month.filter(x=>x.source==="phone"||x.source==="whatsapp").length]]);
+}
+function openReqForm(){
+  if(document.querySelector("#rfSave"))return;
+  const m=document.createElement("div");m.className="pay-modal";
+  m.innerHTML=`<div class="space-y-3"><h3 class="text-white font-extrabold text-base">Telefonla Gelen Talep</h3>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="app-label">Kaynak</label><select id="rfSrc" class="app-field"><option value="phone">Telefon</option><option value="whatsapp">WhatsApp</option><option value="other">Diğer</option></select></div>
+      <div><label class="app-label">Sorun</label><select id="rfIssue" class="app-field">${CG_ISSUES.map(x=>`<option>${x}</option>`).join("")}</select></div>
+      <div><label class="app-label">Ad Soyad *</label><input id="rfName" class="app-field"></div>
+      <div><label class="app-label">Telefon *</label><input id="rfPhone" class="app-field" type="tel" inputmode="tel" placeholder="05xx xxx xx xx"></div></div>
+    <div><label class="app-label">Adres / Tarif *</label><input id="rfAddr" class="app-field" placeholder="Mahalle, cadde, yakın bir yer..."></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="app-label">Plaka</label><input id="rfPlate" class="app-field"></div>
+      <div><label class="app-label">Marka / Model</label><input id="rfVeh" class="app-field"></div></div>
+    <div><label class="app-label">Nereye çekilecek?</label><input id="rfDest" class="app-field"></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="app-label">Ödeme</label><select id="rfPay" class="app-field"><option value="cash">Nakit (Şahıs)</option><option value="insurance">Sigorta</option></select></div>
+      <div id="rfInsBox" class="hidden"><label class="app-label">Sigorta Şirketi</label><input id="rfIns" class="app-field" list="insurerList"></div></div>
+    <div><label class="app-label">Not</label><input id="rfNote" class="app-field"></div>
+    <label class="flex items-center gap-2 text-xs text-slate-300"><input id="rfAssign" type="checkbox" checked style="width:18px;height:18px;accent-color:#22d3ee"> Kaydettikten sonra şoföre ata</label>
+    <div class="flex gap-2 pt-1"><button type="button" id="rfSave" class="btn-primary-cyan flex-1 py-2.5">Kaydet</button><button type="button" id="rfCancel" class="btn-mini">Vazgeç</button></div></div>`;
+  document.body.appendChild(m);
+  $("rfName").focus();
+  $("rfPay").onchange=()=>$("rfInsBox").classList.toggle("hidden",$("rfPay").value!=="insurance");
+  $("rfCancel").onclick=()=>m.remove();
+  $("rfSave").onclick=async()=>{
+    const name=$("rfName").value.trim(),phone=$("rfPhone").value.trim(),addr=$("rfAddr").value.trim();
+    if(name.length<2)return notify("Lütfen adı yazın.");
+    if(phone.replace(/\D/g,"").length<10)return notify("Lütfen geçerli bir telefon numarası girin.");
+    if(addr.length<3)return notify("Lütfen adres veya tarif yazın.");
+    const assign=$("rfAssign").checked,btn=$("rfSave");btn.disabled=true;
+    try{
+      const j=await apiPost("/api/requests",{action:"create-admin",source:$("rfSrc").value,name,phone,address:addr,plate:$("rfPlate").value.trim(),vehicle:$("rfVeh").value.trim(),
+        issue:$("rfIssue").value,dest:$("rfDest").value.trim(),note:$("rfNote").value.trim(),payType:$("rfPay").value,insurer:$("rfIns").value.trim()},true);
+      m.remove();reqMode="new";await loadRequests();
+      if(!reqList.some(x=>x.id===j.id)){await new Promise(r=>setTimeout(r,700));await loadRequests();}
+      notify("Talep kaydedildi.");
+      if(assign)reqAssign(j.id);
+    }catch(err){btn.disabled=false;notify(err.message);}
+  };
 }
 
 function portalSync(){
