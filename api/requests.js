@@ -83,11 +83,14 @@ module.exports = async (req, res) => {
       if (!role || role.r !== "company") return L.send(res, 401, { error: "Oturum gerekli." });
       if (!STATUSES.includes(b.status)) return L.send(res, 400, { error: "Geçersiz durum." });
       const path = "aykut_requests/" + sk(L.normCode(role.c)) + "/" + sk(b.id);
-      if (!(await L.raw.get(path))) return L.send(res, 404, { error: "Talep bulunamadı." });
+      const existing = await L.raw.get(path);
+      if (!existing) return L.send(res, 404, { error: "Talep bulunamadı." });
       const f = { status: b.status, updatedAt: Date.now() };
       if (b.jobId) f.jobId = txt(b.jobId, 40);
       if (b.assignedTo) f.assignedTo = txt(b.assignedTo, 80);
-      await L.raw.tx(path, (c) => (c ? { ...c, ...f } : undefined));
+      // İşlem ilk denemede boş veri görebilir; bu durumda okuduğumuz kayıttan devam edilir
+      const done = await L.raw.tx(path, (c) => ({ ...(c || existing), ...f }));
+      if (!done) return L.send(res, 409, { error: "Güncellenemedi, lütfen tekrar deneyin." });
       return L.send(res, 200, { ok: true });
     }
     return L.send(res, 400, { error: "Geçersiz istek." });

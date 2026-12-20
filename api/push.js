@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
       if (!id) return L.send(res, 400, { error: "Geçersiz istek." });
       const once = async (kind) => {
         let first = false;
-        await L.raw.tx("aykut_push_sent/" + P.safeKey(cid) + "/" + kind + "_" + id, (c) => { if (c) return undefined; first = true; return { at: Date.now() }; });
+        await L.raw.tx("aykut_push_sent/" + P.safeKey(cid) + "/" + kind + "_" + id, (c) => { first = false; if (c) return undefined; first = true; return { at: Date.now() }; });
         return first;
       };
       if (b.kind === "trip") {

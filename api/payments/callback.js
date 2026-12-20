@@ -19,6 +19,7 @@ module.exports = async (req, res) => {
     // Tekrar çağrılsa bile yalnızca bir kez işlenir
     let claimed = false;
     await L.raw.tx(path, (cur) => {
+      claimed = false;
       const o = cur === null ? order : cur;
       if (o && o.status === "pending") { claimed = true; return { ...o, status: "processing", updatedAt: Date.now() }; }
       return undefined;
